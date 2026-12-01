@@ -6,9 +6,9 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <script src="js/config.js?v=9" defer></script>
-  <script src="js/app.js?v=9" defer></script>
-  <script src="js/admin.js?v=9" defer></script>
+  <script src="js/config.js?v=10" defer></script>
+  <script src="js/app.js?v=10" defer></script>
+  <script src="js/admin.js?v=10" defer></script>
   <title>Dashboard Admin — Lintasindo</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
@@ -171,7 +171,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="absolute inset-x-0 bottom-0 h-1.5 bg-gradient-to-r from-light-primary-container to-brand-mint" aria-hidden="true"></div>
       <div class="max-w-2xl mx-auto flex items-center justify-between gap-gutter-sm relative z-10">
         <div class="flex items-center gap-gutter-sm min-w-0">
-          <div class="w-12 h-12 rounded-full bg-light-surface-container-lowest text-light-primary-container flex items-center justify-center shrink-0">
+          <div data-logo class="w-12 h-12 rounded-full bg-light-surface-container-lowest text-light-primary-container flex items-center justify-center shrink-0 overflow-hidden">
             <span class="material-symbols-outlined text-[26px]" style="font-variation-settings:'FILL' 1" aria-hidden="true">admin_panel_settings</span>
           </div>
           <div class="min-w-0">
@@ -179,9 +179,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <h1 id="adm-nama" class="font-headline text-headline-md truncate">Dashboard</h1>
           </div>
         </div>
+        <div class="flex items-center gap-gutter-xs shrink-0">
+        <button id="btn-pengaturan" type="button" hidden aria-label="Pengaturan" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+        </button>
         <button id="btn-keluar" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md min-h-10 rounded-full bg-light-surface-container-lowest text-light-primary font-headline text-label-md">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>Keluar
         </button>
+        </div>
       </div>
     </header>
 

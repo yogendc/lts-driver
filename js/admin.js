@@ -298,14 +298,29 @@
     const opsiPlat = [['', '— Belum ditugaskan —']].concat(
       data.kendaraan.filter((k) => k.Status !== 'Nonaktif' || k.Plat === s.PlatAktif).map((k) => [k.Plat, `${k.Plat}${k.Jenis ? ' · ' + k.Jenis : ''}`])
     );
-    const berkas = [['LinkKTP', 'KTP'], ['LinkSIM', 'SIM'], ['LinkSelfie', 'Selfie']]
-      .filter(([k]) => s[k])
-      .map(([k, t]) => `<a href="${esc(s[k])}" target="_blank" rel="noopener" class="inline-flex items-center gap-gutter-xs px-gutter-md min-h-9 rounded-full border border-light-outline-variant text-light-primary font-body text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>${t}</a>`)
-      .join('');
+    const JENIS_BERKAS = [['ktp', 'LinkKTP', 'KTP', 'badge', 'environment'], ['sim', 'LinkSIM', 'SIM', 'id_card', 'environment'], ['selfie', 'LinkSelfie', 'Selfie', 'photo_camera_front', 'user']];
+    const berkasBaru = {};
+    const berkas = JENIS_BERKAS.map(
+      ([k, kol, t, ikon, cap]) => `
+        <div class="flex flex-col gap-gutter-xs rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xs">
+          <span class="font-body text-label-md text-center">${t}</span>
+          <input type="file" accept="image/*" capture="${cap}" id="up-${k}" class="sr-only">
+          <label for="up-${k}" class="cursor-pointer h-20 rounded-md bg-light-surface-container-low flex items-center justify-center overflow-hidden">
+            <img id="pv-${k}" hidden alt="${t}" class="w-full h-full object-cover">
+            <span id="ik-${k}" class="material-symbols-outlined text-[28px] ${s[kol] ? 'text-success' : 'text-light-on-surface-variant'}" aria-hidden="true">${s[kol] ? 'task' : ikon}</span>
+          </label>
+          <span id="st-${k}" class="font-body text-label-sm text-center ${s[kol] ? 'text-success' : 'text-light-on-surface-variant'}">${s[kol] ? 'Ada' : 'Belum ada'}</span>
+          ${s[kol] ? `<a href="${esc(s[kol])}" target="_blank" rel="noopener" class="font-body text-label-sm text-center text-light-primary underline">Lihat</a>` : ''}
+        </div>`
+    ).join('');
     bukaSheet(
       baru ? 'Tambah Supir' : s.Status === 'Menunggu' ? 'Verifikasi Pendaftar' : 'Edit Akun',
       `
-      ${berkas ? `<div class="flex flex-col gap-gutter-xs rounded-lg bg-light-surface-container-low p-gutter-sm"><span class="font-body text-label-md">Berkas pendaftaran (cek kesesuaian wajah &amp; nama)</span><div class="flex flex-wrap gap-gutter-xs">${berkas}</div></div>` : ''}
+      <div class="flex flex-col gap-gutter-xs rounded-lg bg-light-surface-container-low p-gutter-sm">
+        <span class="font-body text-label-md">Foto dokumen ${s.Status === 'Menunggu' ? '(cek kesesuaian wajah &amp; nama)' : ''}</span>
+        <span class="font-body text-label-sm text-light-on-surface-variant">Ketuk kotak untuk mengambil atau mengganti foto.</span>
+        <div class="grid grid-cols-3 gap-gutter-xs">${berkas}</div>
+      </div>
       ${field('Nama lengkap', `<input name="Nama" required class="${kelasInput}" value="${esc(s.Nama)}">`)}
       ${field('Nomor HP', `<input name="HP" autocomplete="off" type="tel" inputmode="tel" required class="${kelasInput}" value="${s.HP ? '0' + esc(String(s.HP).replace(/^62/, '')) : ''}" placeholder="0812 3456 7890">`)}
       ${field(baru ? 'PIN 6 digit' : 'PIN baru (opsional)', `<input name="PIN" autocomplete="new-password" inputmode="numeric" maxlength="6" ${baru ? 'required' : ''} class="${kelasInput} font-mono tracking-widest" placeholder="••••••">`, baru ? 'Berikan PIN ini ke supir.' : 'Isi hanya jika ingin mengganti/reset PIN.')}
@@ -315,7 +330,25 @@
         ${field('Peran', pilih('Role', [['supir', 'Supir'], ['kantor', 'Admin'], ['admin', 'Super Admin']], s.Role))}
       </div>
     `,
-      (v) => api('simpanSupir', { data: { ...v, ID: s.ID || '' } })
+      (v) => api('simpanSupir', { data: { ...v, ID: s.ID || '', ...berkasBaru } }),
+      () => {
+        JENIS_BERKAS.forEach(([k]) => {
+          const inp = $('#up-' + k);
+          inp.addEventListener('change', async () => {
+            if (!inp.files[0]) return;
+            try {
+              berkasBaru[k] = await kompresFoto(inp.files[0], 1280, 0.72);
+              $('#pv-' + k).src = berkasBaru[k];
+              $('#pv-' + k).hidden = false;
+              $('#ik-' + k).hidden = true;
+              $('#st-' + k).textContent = 'Siap diunggah';
+              $('#st-' + k).className = 'font-body text-label-sm text-center text-light-primary';
+            } catch (err) {
+              alert(err.message);
+            }
+          });
+        });
+      }
     );
   }
 
@@ -561,9 +594,97 @@
     }
   }
 
+  /* ---------- Pengaturan (logo) ---------- */
+  function ubahGambarLogo(file) {
+    // Perkecil logo agar muat disimpan (maks ±48 KB). Coba PNG dulu (transparan), lalu JPEG.
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        for (const ukuran of [256, 192, 128, 96]) {
+          const skala = Math.min(1, ukuran / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * skala);
+          c.height = Math.round(img.height * skala);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          for (const [tipe, q] of [['image/png'], ['image/webp', 0.85], ['image/jpeg', 0.85]]) {
+            const url = c.toDataURL(tipe, q);
+            if (url.startsWith('data:' + tipe) && url.length <= 46000) return resolve(url);
+          }
+        }
+        reject(new Error('Logo terlalu rumit untuk diperkecil. Coba gambar lain.'));
+      };
+      img.onerror = () => reject(new Error('Gambar tidak bisa dibaca.'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  function formPengaturan() {
+    let logoBaru = null; // null = tidak berubah, '' = hapus
+    const sekarang = localStorage.getItem(LOGO_KEY) || '';
+    bukaSheet(
+      'Pengaturan',
+      `
+      <div class="flex flex-col gap-gutter-sm">
+        <span class="font-headline text-title-md">Logo perusahaan</span>
+        <span class="font-body text-label-sm text-light-on-surface-variant">Tampil di halaman login, pendaftaran, dan dashboard. Gunakan gambar persegi, latar transparan lebih bagus.</span>
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-24 h-24 rounded-xl border border-light-outline-variant bg-light-surface-container-low flex items-center justify-center overflow-hidden shrink-0">
+            <img id="logo-pv" ${sekarang ? `src="${sekarang}"` : 'hidden'} alt="Logo" class="w-full h-full object-contain p-1">
+            <span id="logo-kosong" ${sekarang ? 'hidden' : ''} class="material-symbols-outlined text-[36px] text-light-on-surface-variant" aria-hidden="true">local_shipping</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs flex-1">
+            <input type="file" accept="image/*" id="logo-file" class="sr-only">
+            <label for="logo-file" class="cursor-pointer inline-flex items-center justify-center gap-gutter-xs min-h-11 rounded-full bg-light-primary-container text-light-on-primary font-headline text-label-md"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">upload</span>Pilih logo</label>
+            <button type="button" id="logo-hapus" class="inline-flex items-center justify-center gap-gutter-xs min-h-11 rounded-full border border-light-outline-variant text-light-on-surface-variant font-headline text-label-md">Pakai logo bawaan</button>
+          </div>
+        </div>
+        <span id="logo-info" class="font-body text-label-sm text-light-on-surface-variant"></span>
+      </div>
+      <p class="font-body text-label-sm text-light-on-surface-variant">Catatan: ikon aplikasi di layar utama HP tidak ikut berubah. Untuk mengganti ikon itu, file di folder <code>icons/</code> perlu diganti.</p>
+    `,
+      async () => {
+        if (logoBaru === null) return { ok: true, message: 'Tidak ada perubahan.' };
+        const r = await api('simpanPengaturan', { data: { logo: logoBaru } });
+        if (r.ok) {
+          if (logoBaru) localStorage.setItem(LOGO_KEY, logoBaru);
+          else localStorage.removeItem(LOGO_KEY);
+          terapkanLogo(logoBaru);
+        }
+        return r;
+      },
+      () => {
+        const tampil = (url) => {
+          $('#logo-pv').hidden = !url;
+          if (url) $('#logo-pv').src = url;
+          $('#logo-kosong').hidden = !!url;
+        };
+        $('#logo-file').addEventListener('change', async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          try {
+            logoBaru = await ubahGambarLogo(f);
+            tampil(logoBaru);
+            $('#logo-info').textContent = `Siap disimpan (${Math.round(logoBaru.length / 1024)} KB). Tekan Simpan.`;
+          } catch (err) {
+            $('#logo-info').textContent = err.message;
+          }
+        });
+        $('#logo-hapus').addEventListener('click', () => {
+          logoBaru = '';
+          tampil('');
+          $('#logo-info').textContent = 'Logo bawaan akan dipakai. Tekan Simpan.';
+        });
+      }
+    );
+  }
+
   /* ---------- Mulai ---------- */
   $('#adm-nama').textContent = user.nama || 'Dashboard';
   $('#btn-keluar').addEventListener('click', keluar);
+  if (SUPER) {
+    $('#btn-pengaturan').hidden = false;
+    $('#btn-pengaturan').addEventListener('click', formPengaturan);
+  }
   bukaTab('dashboard');
   muat();
 })();

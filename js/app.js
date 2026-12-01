@@ -1,6 +1,7 @@
 /* Lintasindo Driver PWA — logika aplikasi supir.
    URL backend diisi di js/config.js (window.API_URL). */
-const APP_VERSI = 'v9';
+const APP_VERSI = 'v10';
+const LOGO_KEY = 'ld-logo';
 const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
 const TOKEN_KEY = 'ld-token';
@@ -546,6 +547,26 @@ async function initTrip() {
   });
 }
 
+/* ---------- Logo perusahaan (diatur Super Admin) ---------- */
+function terapkanLogo(url) {
+  document.querySelectorAll('[data-logo]').forEach((el) => {
+    if (!el.dataset.asli) el.dataset.asli = el.innerHTML;
+    el.innerHTML = url ? `<img src="${url}" alt="Logo" class="w-full h-full object-contain p-0.5">` : el.dataset.asli;
+  });
+  const fav = document.querySelector('link[rel="icon"]');
+  if (fav) fav.href = url || 'icons/icon-192.png';
+}
+async function muatLogo() {
+  terapkanLogo(localStorage.getItem(LOGO_KEY) || '');
+  try {
+    const r = await api('pengaturan');
+    if (!r.ok) return;
+    if (r.logo) localStorage.setItem(LOGO_KEY, r.logo);
+    else localStorage.removeItem(LOGO_KEY);
+    terapkanLogo(r.logo || '');
+  } catch {}
+}
+
 /* ---------- Inisialisasi ---------- */
 function mulai() {
   const page = document.body.dataset.page || (document.querySelector('input[type="tel"]') ? 'login' : '');
@@ -556,6 +577,7 @@ function mulai() {
   const publik = page === 'login' || page === 'daftar';
   if (!publik && !localStorage.getItem(TOKEN_KEY)) return location.replace('index.html');
 
+  muatLogo();
   if (page === 'login') initLogin();
   if (page === 'daftar') initDaftar();
   if (page === 'beranda') initBeranda();
