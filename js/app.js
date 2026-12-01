@@ -1,11 +1,25 @@
 /* Lintasindo Driver PWA — logika prototype.
    Isi API_URL dengan URL Web App GAS (berakhiran /exec) setelah backend di-deploy.
    Selama API_URL belum diisi, aplikasi berjalan dalam MODE DEMO (data palsu). */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwb5mWnkq7QpShv-sF0rSLti3jhx6AXoDzH88O8NOshyWM8tG8btDcnjJktwWklmIOh/exec';
+const APP_VERSI = 'v3';
+const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
 const TOKEN_KEY = 'ld-token';
 const USER_KEY = 'ld-user';
 const QUEUE_KEY = 'ld-antrean';
+
+function tampilError(pesan) {
+  let el = document.getElementById('ld-error');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'ld-error';
+    el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#BA1A1A;color:#fff;padding:10px 14px;font:13px sans-serif';
+    document.body.prepend(el);
+  }
+  el.textContent = 'ERROR: ' + pesan;
+}
+window.addEventListener('error', (e) => tampilError(e.message));
+window.addEventListener('unhandledrejection', (e) => tampilError(String(e.reason)));
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(console.error));
@@ -29,7 +43,13 @@ async function api(action, payload = {}) {
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ action, token: localStorage.getItem(TOKEN_KEY), ...payload }),
   });
-  return res.json();
+  const data = await res.json();
+  if (data.sesiHabis) {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    location.replace('index.html');
+  }
+  return data;
 }
 
 async function mockApi(action, payload) {
@@ -69,7 +89,7 @@ window.addEventListener('online', flushQueue);
 
 /* ---------- Login ---------- */
 function initLogin() {
-  const form = $('#login-form');
+  const form = $('form');
   if (!form) return;
   const btn = $('button[type="submit"]', form);
   const errEl = document.createElement('p');
@@ -84,12 +104,13 @@ function initLogin() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     showErr('');
-    const phone = $('#phone').value.replace(/\D/g, '');
-    const pin = $('#pin-input').value.trim();
+    const phone = $('input[type="tel"]', form).value.replace(/\D/g, '');
+    const pin = $('input[type="password"], input[maxlength="6"]', form).value.trim();
     if (phone.length < 10) return showErr('Nomor HP belum valid.');
     if (!/^\d{6}$/.test(pin)) return showErr('PIN harus 6 digit angka.');
 
     setBusy(btn, true);
+    showErr('Menghubungi server...');
     try {
       const r = await api('login', { phone, pin });
       if (!r.ok) return showErr(r.message || 'Login gagal.');
@@ -232,14 +253,19 @@ function initTrip() {
 }
 
 /* ---------- Inisialisasi ---------- */
-document.addEventListener('DOMContentLoaded', () => {
-  const page = location.pathname.split('/').pop() || 'index.html';
-  const isLogin = page === '' || page === 'index.html';
+function mulai() {
+  const isLogin = !!document.querySelector('input[type="tel"]');
+  const isTrip = !!document.getElementById('submit-btn');
+  const isBeranda = !isLogin && !isTrip;
+
+  const label = [...document.querySelectorAll('span')].find((s) => s.textContent.trim() === 'v1.1');
+  if (label) label.textContent = 'app ' + APP_VERSI + (MOCK ? ' · DEMO' : '');
 
   if (!isLogin && !localStorage.getItem(TOKEN_KEY)) return location.replace('index.html');
-
   if (isLogin) initLogin();
-  if (page === 'beranda.html') initBeranda();
-  if (page === 'checkin.html') initTrip();
+  if (isBeranda) initBeranda();
+  if (isTrip) initTrip();
   flushQueue();
-});
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai);
+else mulai();
