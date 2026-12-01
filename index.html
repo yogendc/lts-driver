@@ -1,0 +1,258 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#004E9F">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <script src="js/app.js" defer></script>
+  <title>Login PIN — Lintasindo Driver PWA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#006C49',
+        'on-success': '#FFFFFF',
+        'success-container': '#BEFFDB',
+        'on-success-container': '#003824',
+        'warning': '#9F4200',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFDBCB',
+        'on-warning-container': '#562000',
+        'brand-mint': '#0DA572',
+        'light-primary': '#004E9F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0066CC',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#006C49',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#7AF7BD',
+        'light-on-secondary-container': '#003824',
+        'light-tertiary': '#883700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#AF4900',
+        'light-on-tertiary-container': '#FFE3D6',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#191C22',
+        'light-surface': '#F9F9FF',
+        'light-surface-dim': '#D8D9E2',
+        'light-surface-bright': '#F9F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F3FC',
+        'light-surface-container': '#ECEDF6',
+        'light-surface-container-high': '#E6E8F1',
+        'light-surface-container-highest': '#E1E2EB',
+        'light-on-surface': '#191C22',
+        'light-surface-variant': '#DEE2F1',
+        'light-on-surface-variant': '#414753',
+        'light-outline': '#727784',
+        'light-outline-variant': '#C1C6D5',
+        'light-inverse-surface': '#2E3037',
+        'light-inverse-on-surface': '#EFF0F9',
+        'light-inverse-primary': '#AAC7FF',
+        'dark-primary': '#AAC7FF',
+        'dark-on-primary': '#002F65',
+        'dark-primary-container': '#0066CC',
+        'dark-on-primary-container': '#DFE8FF',
+        'dark-secondary': '#5EDDA5',
+        'dark-on-secondary': '#003824',
+        'dark-secondary-container': '#0DA572',
+        'dark-on-secondary-container': '#002E1D',
+        'dark-tertiary': '#FFB692',
+        'dark-on-tertiary': '#562000',
+        'dark-tertiary-container': '#AF4900',
+        'dark-on-tertiary-container': '#FFE3D6',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#10131A',
+        'dark-on-background': '#E1E2EB',
+        'dark-surface': '#10131A',
+        'dark-surface-dim': '#10131A',
+        'dark-surface-bright': '#363940',
+        'dark-surface-container-lowest': '#0B0E14',
+        'dark-surface-container-low': '#191C22',
+        'dark-surface-container': '#1D2026',
+        'dark-surface-container-high': '#272A31',
+        'dark-surface-container-highest': '#32353C',
+        'dark-on-surface': '#E1E2EB',
+        'dark-surface-variant': '#414753',
+        'dark-on-surface-variant': '#C1C6D5',
+        'dark-outline': '#8B919E',
+        'dark-outline-variant': '#414753',
+        'dark-inverse-surface': '#E1E2EB',
+        'dark-inverse-on-surface': '#2E3037',
+        'dark-inverse-primary': '#005CBA',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@600;700&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Brand Gradient Hero -->
+    <header class="relative bg-gradient-to-br from-light-primary to-light-primary-container text-light-on-primary pt-gutter-xl pb-16 px-page-margin rounded-b-xl overflow-hidden">
+      <div class="absolute inset-x-0 bottom-0 h-2 bg-gradient-to-r from-light-primary-container to-brand-mint" aria-hidden="true"></div>
+      <div class="max-w-md mx-auto flex flex-col items-center text-center gap-gutter-sm relative z-10">
+        <div class="w-16 h-16 rounded-xl bg-light-surface-container-lowest text-light-primary-container flex items-center justify-center shadow-sm">
+          <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_shipping</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider text-light-on-primary">PT. Lintasindo Trucking Solution</span>
+          <h1 data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-light-on-primary text-balance">Aplikasi Supir</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-primary text-pretty max-w-xs">Catat muat &amp; bongkar armada dengan cepat, aman, dan tetap jalan saat sinyal lemah.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Auth Card -->
+    <main class="flex-1 px-page-margin -mt-10 pb-gutter-xl relative z-20">
+      <div class="max-w-md mx-auto flex flex-col gap-gutter-lg">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-light-surface-container-lowest p-gutter-lg shadow-md border border-light-outline-variant/40 flex flex-col gap-gutter-md">
+          <header class="flex flex-col gap-gutter-xs">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Masuk ke Akun</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-balance">Gunakan nomor HP terdaftar dan PIN 6 digit Anda.</p>
+          </header>
+
+          <form class="flex flex-col gap-gutter-md" onsubmit="event.preventDefault();">
+            <!-- COMPONENT: input-field-icon -->
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs w-full">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface">Nomor HP</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-gutter-md text-light-on-surface-variant text-[20px] pointer-events-none" aria-hidden="true">smartphone</span>
+                <input id="phone" type="tel" inputmode="numeric" placeholder="0812 3456 7890" class="w-full min-h-12 pl-11 pr-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-lg tabular-nums placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:bg-light-surface-container-lowest transition-colors duration-state-change">
+              </div>
+            </label>
+
+            <!-- PIN Input -->
+            <div class="flex flex-col gap-gutter-xs w-full">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <label for="pin-input" data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface">PIN 6 Digit</label>
+                <button type="button" id="toggle-pin-btn" onclick="togglePin()" class="font-body text-label-sm text-light-primary hover:underline">Tampilkan</button>
+              </div>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-gutter-md text-light-on-surface-variant text-[20px] pointer-events-none" aria-hidden="true">lock</span>
+                <input id="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" class="w-full min-h-12 pl-11 pr-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-mono text-title-lg tracking-widest placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:bg-light-surface-container-lowest transition-colors duration-state-change">
+              </div>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Lupa PIN? Hubungi Super Admin armada.</span>
+            </div>
+
+            <!-- Primary CTA -->
+            <!-- COMPONENT: button-primary -->
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded-full bg-light-primary-container text-light-on-primary-container font-headline text-label-lg shadow-sm hover:bg-light-primary active:scale-[0.98] transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+              <span data-design-text-token="label-lg">Masuk dengan PIN</span>
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+            </button>
+          </form>
+
+          <div class="flex items-center gap-gutter-sm pt-gutter-xs">
+            <div class="flex-1 h-px bg-light-outline-variant/60"></div>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Supir baru?</span>
+            <div class="flex-1 h-px bg-light-outline-variant/60"></div>
+          </div>
+
+          <!-- Secondary CTA -->
+          <!-- COMPONENT: button-secondary -->
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-headline text-label-lg hover:bg-light-surface-container-low active:scale-[0.98] transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
+            <span data-design-text-token="label-lg">Daftar Akun Supir</span>
+          </button>
+        </article>
+
+        <!-- PWA Offline Readiness Notice -->
+        <div class="rounded-lg bg-light-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm border border-light-outline-variant/40">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-success text-[20px]" aria-hidden="true">offline_pin</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Siap dipakai offline di layar utama HP</span>
+          </div>
+          <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">v1.1</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function togglePin() {
+      var input = document.getElementById('pin-input');
+      var btn = document.getElementById('toggle-pin-btn');
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Sembunyikan';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'Tampilkan';
+      }
+    }
+  </script>
+
+
+</body></html>
