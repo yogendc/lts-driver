@@ -6,8 +6,8 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <script src="js/config.js?v=5" defer></script>
-  <script src="js/app.js?v=5" defer></script>
+  <script src="js/config.js?v=7" defer></script>
+  <script src="js/app.js?v=7" defer></script>
   <title>Beranda Supir — Lintasindo Driver PWA</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
@@ -157,141 +157,82 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@600;700&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>[hidden]{display:none !important}</style>
 </head>
-<body class="bg-light-surface text-light-on-surface font-body antialiased">
-  <div class="min-h-[884px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
-    <!-- Top Gradient Header -->
+<body data-page="beranda" class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface">
     <header class="relative bg-gradient-to-br from-light-primary to-light-primary-container text-light-on-primary pt-gutter-lg pb-12 px-page-margin rounded-b-xl overflow-hidden">
       <div class="absolute inset-x-0 bottom-0 h-1.5 bg-gradient-to-r from-light-primary-container to-brand-mint" aria-hidden="true"></div>
       <div class="max-w-md mx-auto flex flex-col gap-gutter-md relative z-10">
         <div class="flex items-center justify-between gap-gutter-sm">
           <div class="flex items-center gap-gutter-sm min-w-0">
-            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAibgOfTuQGxWF22aa3SfqCdGv0xbKtbc8BoR1g_MN3iUqaLRUCs5w9dFCBQ4sEgNzlY4kWwCxMKd6SLIKpr3kFv4Jn1qKmNob79xXz53Sk3M4HRaJBKshnx74zrXcGqWqE0TjpnQ0yBNjDI4UGbC5yFP21BSNiAh3zK5Jgi_ee48-dzpU8HtyEhi6tElmOaTWn_UrXEXuGh_oUYmdnKiEwd397TqW6d1n8BM4cobVZLMmhhQM-0g" alt="Foto Budi Santoso" class="w-12 h-12 rounded-full object-cover border-2 border-light-on-primary/50 shrink-0">
+            <div class="w-12 h-12 rounded-full bg-light-surface-container-lowest text-light-primary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[26px]" style="font-variation-settings:'FILL' 1" aria-hidden="true">person</span>
+            </div>
             <div class="min-w-0">
-              <p data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-primary">Selamat bertugas,</p>
-              <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-primary truncate">Budi Santoso</h1>
+              <p class="font-body text-label-sm">Selamat bertugas,</p>
+              <h1 id="nama-supir" class="font-headline text-headline-md truncate">...</h1>
             </div>
           </div>
-
-          <!-- Online / Sync Status Badge -->
-          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-body text-label-sm shrink-0">
-            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
-            <span data-design-text-token="label-sm">Online</span>
-          </span>
+          <div class="flex items-center gap-gutter-xs shrink-0">
+            <span id="badge-online" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-body text-label-sm">
+              <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span><span id="teks-online">Online</span>
+            </span>
+            <button id="btn-keluar" type="button" aria-label="Keluar" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-primary">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+            </button>
+          </div>
         </div>
-
-        <!-- Assigned Vehicle Strip -->
         <div class="rounded-lg bg-light-primary/60 border border-light-on-primary/25 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
           <div class="flex items-center gap-gutter-sm min-w-0">
-            <span class="material-symbols-outlined text-[20px] text-light-on-primary shrink-0" aria-hidden="true">local_shipping</span>
-            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-primary truncate">Tronton Wingbox</span>
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">local_shipping</span>
+            <span id="jenis-kendaraan" class="font-body text-body-md truncate">Belum ada kendaraan</span>
           </div>
-          <span data-design-text-token="mono-md" class="font-mono text-mono-md px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-lowest text-light-primary shrink-0">B 9482 UYT</span>
+          <span id="plat-kendaraan" class="font-mono text-mono-md px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-lowest text-light-primary shrink-0">-</span>
         </div>
       </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="flex-1 px-page-margin -mt-6 pb-gutter-xl relative z-20">
+    <main class="flex-1 px-page-margin -mt-6 pb-28 relative z-20">
       <div class="max-w-md mx-auto flex flex-col gap-gutter-lg">
-        <!-- Active Trip Card -->
-        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-md border border-light-outline-variant/40 flex flex-col gap-gutter-sm">
-          <header class="flex items-center justify-between gap-gutter-sm">
-            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-body text-label-sm">
-              <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
-              <span data-design-text-token="label-sm">Perjalanan Berjalan</span>
-            </span>
-            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">08:15 WIB</span>
-          </header>
-          <div>
-            <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Muat dari Cikarang Dry Port</h2>
-            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">Tujuan: Gudang Sunter, Jakarta Utara. Lakukan check-out saat tiba di lokasi bongkar.</p>
-          </div>
+        <a id="link-admin" hidden href="admin.html" class="block text-center font-body text-label-md text-light-primary underline">Buka Dashboard Super Admin</a>
+        <p id="info-antrean" hidden class="font-body text-label-md text-warning text-center"></p>
+
+        <article id="kartu-trip" class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 shadow-md flex flex-col gap-gutter-sm">
+          <p class="font-body text-body-md text-light-on-surface-variant">Memuat status perjalanan...</p>
         </article>
 
-        <!-- Primary Center Action Buttons: Check-in & Check-out -->
         <section class="flex flex-col gap-gutter-sm" aria-label="Aksi Check-in dan Check-out">
-          <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Catat Perjalanan</h2>
-
-          <div class="grid grid-cols-1 gap-gutter-md">
-            <!-- Big Check-out Bongkar Button (Active because trip is running) -->
-            <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="rounded-xl bg-gradient-to-r from-light-primary-container to-light-primary text-light-on-primary p-gutter-lg shadow-md hover:opacity-95 active:scale-[0.99] transition-transform duration-state-change ease-state-change cursor-pointer flex items-center gap-gutter-md">
-              <div class="w-14 h-14 rounded-lg bg-light-surface-container-lowest text-light-primary-container flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-[32px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">inventory_2</span>
-              </div>
-              <div class="flex-1 min-w-0">
-                <h3 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-primary">Check-out Bongkar</h3>
-                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-primary">Selesaikan perjalanan &amp; unggah foto</p>
-              </div>
-              <span class="material-symbols-outlined text-[24px] text-light-on-primary shrink-0" aria-hidden="true">arrow_forward</span>
-            </div>
-
-            <!-- Big Check-in Muat Card (Locked while trip active per PRD rule) -->
-            <article aria-disabled="true" class="rounded-xl bg-light-surface-container-low text-light-on-surface-variant p-gutter-md border border-light-outline-variant flex items-center gap-gutter-md">
-              <div class="w-12 h-12 rounded-lg bg-light-surface-container text-light-on-surface-variant flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-[26px]" aria-hidden="true">upload</span>
-              </div>
-              <div class="flex-1 min-w-0">
-                <h3 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Check-in Muat</h3>
-                <p data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Selesaikan check-out terlebih dahulu</p>
-              </div>
-              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant shrink-0" aria-hidden="true">lock</span>
-            </article>
-          </div>
+          <h2 class="font-headline text-title-md">Catat Perjalanan</h2>
+          <a id="btn-muat" href="checkin.html?type=muat" class="rounded-xl p-gutter-lg shadow-md flex items-center gap-gutter-md bg-gradient-to-r from-light-primary-container to-light-primary text-light-on-primary">
+            <span class="w-14 h-14 rounded-lg bg-light-surface-container-lowest text-light-primary-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[32px]" aria-hidden="true">upload</span></span>
+            <span class="flex-1 min-w-0"><span class="block font-headline text-title-lg">Check-in Muat</span><span class="block font-body text-body-md">Mulai perjalanan, foto muatan &amp; isi KM</span></span>
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_forward</span>
+          </a>
+          <a id="btn-bongkar" href="checkin.html?type=bongkar" class="rounded-xl p-gutter-lg shadow-md flex items-center gap-gutter-md bg-gradient-to-r from-light-primary-container to-light-primary text-light-on-primary">
+            <span class="w-14 h-14 rounded-lg bg-light-surface-container-lowest text-light-primary-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[32px]" style="font-variation-settings:'FILL' 1" aria-hidden="true">inventory_2</span></span>
+            <span class="flex-1 min-w-0"><span class="block font-headline text-title-lg">Check-out Bongkar</span><span class="block font-body text-body-md">Selesaikan perjalanan &amp; unggah foto</span></span>
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_forward</span>
+          </a>
+          <p id="btn-kunci" hidden class="font-body text-label-sm text-light-on-surface-variant text-center"></p>
         </section>
 
-        <!-- Vehicle Condition & Document Quick Status -->
-        <section class="flex flex-col gap-gutter-sm" aria-label="Status Kendaraan">
-          <div class="flex items-center justify-between gap-gutter-sm">
-            <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Kondisi Armada</h2>
-            <button type="button" class="font-body text-label-md text-light-primary hover:underline">Lapor Kondisi</button>
-          </div>
-
-          <div class="grid grid-cols-2 gap-gutter-sm items-stretch">
-            <article class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex flex-col justify-between gap-gutter-xs h-full">
-              <div class="flex items-center justify-between gap-gutter-xs">
-                <span class="material-symbols-outlined text-success text-[20px]" aria-hidden="true">verified_user</span>
-                <span data-design-text-token="label-sm" class="font-body text-label-sm text-success">Aman</span>
-              </div>
-              <div>
-                <p data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">STNK &amp; KIR</p>
-                <p data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Berlaku s/d Agu 2027</p>
-              </div>
-            </article>
-
-            <article class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex flex-col justify-between gap-gutter-xs h-full">
-              <div class="flex items-center justify-between gap-gutter-xs">
-                <span class="material-symbols-outlined text-warning text-[20px]" aria-hidden="true">tire_repair</span>
-                <span data-design-text-token="label-sm" class="font-body text-label-sm text-warning">Pantau</span>
-              </div>
-              <div>
-                <p data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">Ban Depan Kiri</p>
-                <p data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant tabular-nums">Umur 78% · 42.100 km</p>
-              </div>
-            </article>
+        <section class="flex flex-col gap-gutter-sm" aria-label="Kondisi Armada">
+          <h2 class="font-headline text-title-md">Kondisi Armada</h2>
+          <div id="kondisi-armada" class="flex flex-col gap-gutter-sm">
+            <p class="font-body text-body-md text-light-on-surface-variant">Memuat...</p>
           </div>
         </section>
       </div>
     </main>
 
-    <!-- Sticky Bottom Navigation (Supir: Beranda, Perjalanan, Profil) -->
-    <nav aria-label="Navigasi Utama Supir" class="sticky bottom-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant/50 px-gutter-md py-gutter-sm shadow-sm">
+    <nav aria-label="Navigasi Utama Supir" class="fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant/50 px-gutter-md py-gutter-sm shadow-sm">
       <div class="max-w-md mx-auto grid grid-cols-3 gap-gutter-xs">
-        <a href="#" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-primary-container">
-          <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
-          <span data-design-text-token="label-sm" class="font-body text-label-sm">Beranda</span>
-        </a>
-        <a href="#" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
-          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">route</span>
-          <span data-design-text-token="label-sm" class="font-body text-label-sm">Perjalanan</span>
-        </a>
-        <a href="#" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
-          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">person</span>
-          <span data-design-text-token="label-sm" class="font-body text-label-sm">Profil</span>
-        </a>
+        <a href="beranda.html" aria-current="page" class="flex flex-col items-center gap-0.5 py-1 text-light-primary-container"><span class="material-symbols-outlined text-[24px]" style="font-variation-settings:'FILL' 1" aria-hidden="true">home</span><span class="font-body text-label-sm">Beranda</span></a>
+        <a href="checkin.html" class="flex flex-col items-center gap-0.5 py-1 text-light-on-surface-variant"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">route</span><span class="font-body text-label-sm">Catat</span></a>
+        <a href="#" id="nav-keluar" class="flex flex-col items-center gap-0.5 py-1 text-light-on-surface-variant"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">logout</span><span class="font-body text-label-sm">Keluar</span></a>
       </div>
     </nav>
+    <p class="hidden"><span>v1.1</span></p>
   </div>
-
-
 </body></html>

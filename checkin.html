@@ -6,8 +6,8 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <script src="js/config.js?v=5" defer></script>
-  <script src="js/app.js?v=5" defer></script>
+  <script src="js/config.js?v=7" defer></script>
+  <script src="js/app.js?v=7" defer></script>
   <title>Form Check-in &amp; Check-out — Lintasindo Driver PWA</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
@@ -158,7 +158,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
 </head>
-<body class="bg-light-surface text-light-on-surface font-body antialiased">
+<body data-page="checkin" class="bg-light-surface text-light-on-surface font-body antialiased">
   <div class="min-h-[884px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
     <!-- Sticky Contextual Gradient Header -->
     <header class="sticky top-0 z-30 bg-gradient-to-r from-light-primary to-light-primary-container text-light-on-primary px-page-margin py-gutter-md shadow-sm">
@@ -169,7 +169,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </button>
         <div class="min-w-0 flex-1">
           <h1 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-primary truncate">Form Check-in &amp; Check-out</h1>
-          <p data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-primary">Armada B 9482 UYT · Tronton Wingbox</p>
+          <p id="sub-judul" data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-primary">Memuat data kendaraan...</p>
         </div>
       </div>
     </header>
@@ -206,11 +206,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="grid grid-cols-2 gap-gutter-sm">
             <div class="rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col gap-0.5">
               <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Jam Server</span>
-              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">14:32:08 WIB</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums" id="jam">--:--:-- WIB</span>
             </div>
             <div class="rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col gap-0.5">
               <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Koordinat GPS</span>
-              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">-6.1754, 106.8272</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums" id="gps">Mencari lokasi...</span>
             </div>
           </div>
           <p data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Akurasi ±6 meter · Tidak dapat diubah pengguna.</p>
@@ -221,25 +221,65 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <!-- COMPONENT: input-field-text -->
           <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
             <span data-design-text-token="label-md" id="lokasi-label" class="font-body text-label-md text-light-on-surface">Lokasi Muat / Rute</span>
-            <input type="text" value="Cikarang Dry Port → Gudang Sunter" placeholder="Contoh: Gudang Cikarang → Sunter" class="w-full min-h-12 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-lg placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:bg-light-surface-container-lowest transition-colors duration-state-change">
+            <input id="lokasi" type="text" autocomplete="off" placeholder="Contoh: Gudang Cikarang → Sunter" class="w-full min-h-12 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-lg placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:bg-light-surface-container-lowest transition-colors duration-state-change">
           </label>
         </article>
+
+        <!-- Data Muat (hanya saat Check-in Muat) -->
+        <div id="blok-muat" class="flex flex-col gap-gutter-md">
+          <article class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex flex-col gap-gutter-sm">
+            <span class="font-body text-label-md">Jenis Muatan</span>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <label class="cursor-pointer"><input type="radio" name="jenisMuatan" value="Kantor" class="peer sr-only">
+                <span class="flex flex-col items-center gap-0.5 min-h-14 justify-center rounded-lg border border-light-outline-variant peer-checked:border-light-primary-container peer-checked:bg-light-primary-container peer-checked:text-light-on-primary font-headline text-label-lg"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">apartment</span>Muatan Kantor</span></label>
+              <label class="cursor-pointer"><input type="radio" name="jenisMuatan" value="Luar" class="peer sr-only">
+                <span class="flex flex-col items-center gap-0.5 min-h-14 justify-center rounded-lg border border-light-outline-variant peer-checked:border-warning peer-checked:bg-warning peer-checked:text-on-warning font-headline text-label-lg"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">handshake</span>Muatan Luar</span></label>
+            </div>
+            <label class="flex flex-col gap-gutter-xs mt-gutter-xs">
+              <span class="font-body text-label-md">Ongkos (Rp)</span>
+              <input id="ongkos" inputmode="numeric" autocomplete="off" placeholder="Contoh: 2.500.000" class="w-full min-h-12 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-lg placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 tabular-nums">
+            </label>
+            <div id="blok-pj" hidden class="flex flex-col gap-gutter-sm rounded-lg bg-warning-container/60 p-gutter-sm">
+              <span class="font-body text-label-md text-on-warning-container">Penanggung jawab muatan luar</span>
+              <input id="pj-nama" autocomplete="off" placeholder="Nama penanggung jawab / pemilik barang" class="w-full min-h-12 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-lg placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20">
+              <input id="pj-hp" type="tel" inputmode="numeric" autocomplete="off" placeholder="Nomor HP penanggung jawab" class="w-full min-h-12 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-lg placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20">
+            </div>
+          </article>
+
+          <article class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex flex-col gap-gutter-sm">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-label-md">KM Odometer saat muat</span>
+              <input id="km" inputmode="numeric" autocomplete="off" placeholder="Contoh: 152.340" class="w-full min-h-12 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-lg placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 font-mono tabular-nums">
+              <span id="km-info" class="font-body text-label-sm text-light-on-surface-variant"></span>
+            </label>
+          </article>
+
+          <article id="kartu-perlengkapan" hidden class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-headline text-title-md">Cek Perlengkapan</span>
+              <span id="perlengkapan-hitung" class="font-body text-label-sm text-light-on-surface-variant"></span>
+            </div>
+            <p class="font-body text-label-sm text-light-on-surface-variant">Centang yang ada di kendaraan. Yang tidak dicentang dilaporkan ke admin.</p>
+            <div id="list-perlengkapan" class="grid grid-cols-2 gap-gutter-xs"></div>
+          </article>
+        </div>
 
         <!-- Mandatory Photo Proof Card -->
         <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex flex-col gap-gutter-sm">
           <header class="flex items-center justify-between gap-gutter-sm">
             <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Foto Bukti (Wajib)</span>
-            <span data-design-text-token="label-sm" class="font-body text-label-sm text-success">Terkompresi · 420 KB</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-success">Belum ada foto</span>
           </header>
 
           <div class="relative rounded-lg overflow-hidden border border-light-outline-variant/50">
-            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBFImY1MVEdu__NEH8pb7lXIUu3XW97OrpNbUqAGJ6vXc2RuGPJgFHLOQGLISSiDksxdvOQv8PJXLtSJ-efJ_Lb_Yt2C5fZoE1IN-2gIG8SoP2NEXuCHV1ZC1_FsrsjMPKCo89o_h89uDzC0rF3yEVQunB56eT4l4V9pVIy0ea2Q8Vy3qteeALsXC9TDVaOngC2L9MwXhYAY4-BGjxKmy4F4-cmXtbhUnuklAVF8PZdt4oSENp1yV2AdtBl7g" alt="Foto bukti muatan di dermaga gudang" class="w-full h-48 object-cover">
+            <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Foto bukti" hidden class="w-full h-48 object-cover">
+            <button type="button" id="foto-kosong" class="w-full h-48 flex flex-col items-center justify-center gap-gutter-xs bg-light-surface-container-low text-light-on-surface-variant"><span class="material-symbols-outlined text-[36px]" aria-hidden="true">photo_camera</span><span class="font-body text-label-md">Ketuk untuk ambil foto</span></button>
           </div>
 
           <!-- COMPONENT: button-secondary -->
           <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-headline text-label-lg hover:bg-light-surface-container-low active:scale-[0.98] transition-colors duration-state-change">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
-            <span data-design-text-token="label-lg">Ambil Ulang Foto</span>
+            <span data-design-text-token="label-lg">Ambil Foto</span>
           </button>
         </article>
 

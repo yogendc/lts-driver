@@ -6,10 +6,10 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <script src="js/config.js?v=5" defer></script>
-  <script src="js/app.js?v=5" defer></script>
-  <script src="js/admin.js?v=5" defer></script>
-  <title>Dashboard Super Admin — Lintasindo</title>
+  <script src="js/config.js?v=7" defer></script>
+  <script src="js/app.js?v=7" defer></script>
+  <script src="js/admin.js?v=7" defer></script>
+  <title>Dashboard Admin — Lintasindo</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -175,7 +175,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="material-symbols-outlined text-[26px]" style="font-variation-settings:'FILL' 1" aria-hidden="true">admin_panel_settings</span>
           </div>
           <div class="min-w-0">
-            <p class="font-body text-label-sm">Super Admin</p>
+            <p id="adm-peran" class="font-body text-label-sm">Super Admin</p>
             <h1 id="adm-nama" class="font-headline text-headline-md truncate">Dashboard</h1>
           </div>
         </div>
@@ -192,6 +192,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <!-- DASHBOARD -->
         <section id="tab-dashboard" class="flex flex-col gap-gutter-lg">
           <div id="kartu-ringkasan" class="grid grid-cols-2 gap-gutter-sm"></div>
+          <div class="flex flex-col gap-gutter-sm">
+            <h2 class="font-headline text-title-md">Perlu Perhatian</h2>
+            <div id="list-peringatan" class="flex flex-col gap-gutter-xs"></div>
+          </div>
           <div class="flex flex-col gap-gutter-sm">
             <h2 class="font-headline text-title-md">Perjalanan Berjalan</h2>
             <div id="list-berjalan" class="flex flex-col gap-gutter-sm"></div>
@@ -221,9 +225,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div id="list-kendaraan" class="flex flex-col gap-gutter-sm"></div>
         </section>
 
+        <!-- NOMINAL MUATAN KANTOR -->
+        <section id="tab-nominal" hidden class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-title-lg">Nominal Muatan Kantor</h2>
+            <p class="font-body text-label-sm text-light-on-surface-variant">Hanya terlihat oleh Super Admin dan Admin. Supir tidak bisa melihat data ini.</p>
+          </div>
+          <div class="flex gap-gutter-xs overflow-x-auto" id="filter-nominal"></div>
+          <div id="list-nominal" class="flex flex-col gap-gutter-sm"></div>
+        </section>
+
         <!-- LAPORAN -->
         <section id="tab-laporan" hidden class="flex flex-col gap-gutter-lg">
           <h2 class="font-headline text-title-lg">Laporan 3 Bulan Terakhir</h2>
+          <div id="lap-nominal" class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex flex-col gap-gutter-sm"></div>
           <div id="lap-bulan" class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex flex-col gap-gutter-md"></div>
           <div class="grid gap-gutter-md sm:grid-cols-2">
             <div class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40">
@@ -233,6 +248,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40">
               <h3 class="font-headline text-title-md mb-gutter-sm">Top Supir</h3>
               <ol id="lap-supir" class="flex flex-col gap-gutter-xs"></ol>
+            </div>
+            <div class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 sm:col-span-2">
+              <h3 class="font-headline text-title-md mb-gutter-sm">Top Penanggung Jawab Muatan Luar</h3>
+              <ol id="lap-pj" class="flex flex-col gap-gutter-xs"></ol>
             </div>
           </div>
         </section>
@@ -259,10 +278,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
 
     <nav aria-label="Navigasi Admin" class="fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant/50 px-gutter-md py-gutter-sm shadow-sm">
-      <div class="max-w-2xl mx-auto grid grid-cols-4 gap-gutter-xs">
+      <div id="nav-grid" class="max-w-2xl mx-auto grid grid-cols-5 gap-gutter-xs">
         <button type="button" data-tab="dashboard" class="nav-tab flex flex-col items-center gap-0.5 py-1 text-light-on-surface-variant"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">dashboard</span><span class="font-body text-label-sm">Dashboard</span></button>
         <button type="button" data-tab="supir" class="nav-tab flex flex-col items-center gap-0.5 py-1 text-light-on-surface-variant"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">badge</span><span class="font-body text-label-sm">Supir</span></button>
         <button type="button" data-tab="kendaraan" class="nav-tab flex flex-col items-center gap-0.5 py-1 text-light-on-surface-variant"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">local_shipping</span><span class="font-body text-label-sm">Kendaraan</span></button>
+        <button type="button" data-tab="nominal" class="nav-tab flex flex-col items-center gap-0.5 py-1 text-light-on-surface-variant"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">request_quote</span><span class="font-body text-label-sm">Nominal</span></button>
         <button type="button" data-tab="laporan" class="nav-tab flex flex-col items-center gap-0.5 py-1 text-light-on-surface-variant"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">bar_chart</span><span class="font-body text-label-sm">Laporan</span></button>
       </div>
     </nav>
