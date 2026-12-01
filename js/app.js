@@ -1,6 +1,6 @@
 /* Lintasindo Driver PWA — logika aplikasi supir.
    URL backend diisi di js/config.js (window.API_URL). */
-const APP_VERSI = 'v7';
+const APP_VERSI = 'v9';
 const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
 const TOKEN_KEY = 'ld-token';
@@ -281,6 +281,7 @@ async function initBeranda() {
 
     // Kartu perjalanan & tombol
     const t = info.berjalan;
+    const adaTruk = (info.pilihanKendaraan || []).some((x) => !x.dipakai) || !!info.plat;
     const muat = $('#btn-muat');
     const bongkar = $('#btn-bongkar');
     const kunci = $('#btn-kunci');
@@ -305,8 +306,8 @@ async function initBeranda() {
     } else {
       $('#kartu-trip').innerHTML = `
         <span class="inline-flex self-start items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-body text-label-sm">Tidak ada perjalanan</span>
-        <p class="font-body text-body-md text-light-on-surface-variant">${info.plat ? 'Tekan Check-in Muat saat mulai memuat barang.' : 'Belum ada kendaraan yang ditugaskan. Hubungi Super Admin.'}</p>`;
-      nonaktif(muat, !info.plat);
+        <p class="font-body text-body-md text-light-on-surface-variant">${adaTruk ? 'Tekan Check-in Muat saat mulai memuat barang, lalu pilih kendaraan yang dibawa.' : 'Belum ada kendaraan yang bisa dipakai. Hubungi Super Admin.'}</p>`;
+      nonaktif(muat, !adaTruk);
       nonaktif(bongkar, true);
       kunci.hidden = true;
     }
@@ -368,16 +369,15 @@ async function initBeranda() {
 /* ---------- Form check-in / check-out ---------- */
 async function initTrip() {
   const form = $('form');
-  if (!localStorage.getItem(INFO_KEY)) {
-    try {
-      const r = await api('infoSupir');
-      if (r.ok) localStorage.setItem(INFO_KEY, JSON.stringify(r));
-    } catch {}
-  }
+  // Ambil data terbaru (status truk yang sedang dipakai bisa berubah); pakai cache jika offline
+  try {
+    const r = await api('infoSupir');
+    if (r.ok) localStorage.setItem(INFO_KEY, JSON.stringify(r));
+  } catch {}
   const info = bacaJSON(INFO_KEY, {}) || {};
-  const k = info.kendaraan;
+  const pilihan = info.pilihanKendaraan || (info.kendaraan ? [info.kendaraan] : []);
+  let k = null; // kendaraan terpilih
   $('button[aria-label^="Kembali"]')?.addEventListener('click', () => (location.href = 'beranda.html'));
-  $('#sub-judul').textContent = info.plat ? `Armada ${info.plat}${k && k.Jenis ? ' · ' + k.Jenis : ''}` : 'Belum ada kendaraan';
 
   // Jenis aktivitas
   let tipe = new URLSearchParams(location.search).get('type') || (info.berjalan ? 'bongkar' : 'muat');
@@ -418,25 +418,43 @@ async function initTrip() {
   );
   formatRibuan($('#ongkos'));
   formatRibuan($('#km'));
-  if (k && k.KmTerakhir) $('#km-info').textContent = `KM terakhir tercatat: ${ribuan(k.KmTerakhir)} km`;
+  // Pilih kendaraan → KM, perlengkapan, peringatan oli/ban mengikuti truk terpilih
+  let daftar = [];
+  const sel = $('#pilih-kendaraan');
+  const tersedia = pilihan.filter((x) => !x.dipakai);
+  sel.innerHTML =
+    (pilihan.length ? '' : '<option value="">Belum ada kendaraan terdaftar</option>') +
+    pilihan
+      .map((x) => `<option value="${esc(x.Plat)}" ${x.dipakai ? 'disabled' : ''}>${esc(x.Plat)}${x.Jenis ? ' · ' + esc(x.Jenis) : ''}${x.dipakai ? ' (sedang dipakai)' : ''}</option>`)
+      .join('');
+  const awal = tersedia.find((x) => x.Plat === info.plat) || tersedia[0];
+  if (awal) sel.value = awal.Plat;
 
-  // Perlengkapan
-  const daftar = (k && k.Perlengkapan) || [];
-  if (daftar.length) {
-    $('#kartu-perlengkapan').hidden = false;
+  const terapkanKendaraan = () => {
+    k = pilihan.find((x) => x.Plat === sel.value && !x.dipakai) || null;
+    $('#sub-judul').textContent = k ? `Armada ${k.Plat}${k.Jenis ? ' · ' + k.Jenis : ''}` : info.plat ? `Armada ${info.plat}` : 'Pilih kendaraan';
+    $('#km-info').textContent = k && k.KmTerakhir ? `KM terakhir tercatat: ${ribuan(k.KmTerakhir)} km` : '';
+    $('#info-kendaraan').innerHTML = k
+      ? (k.peringatan || []).map((w) => `<p class="font-body text-label-sm text-warning">⚠ ${esc(w)}</p>`).join('')
+      : `<p class="font-body text-label-sm text-light-error">${tersedia.length ? 'Pilih kendaraan.' : 'Semua kendaraan sedang dipakai atau belum terdaftar. Hubungi admin.'}</p>`;
+    daftar = (k && k.Perlengkapan) || [];
+    $('#kartu-perlengkapan').hidden = !daftar.length;
     $('#list-perlengkapan').innerHTML = daftar
       .map(
         (p) => `<label class="flex items-center gap-gutter-sm min-h-11 px-gutter-sm rounded-md bg-light-surface-container-low font-body text-body-md">
           <input type="checkbox" name="perlengkapan" value="${esc(p)}" class="w-5 h-5 rounded border-light-outline">${esc(p)}</label>`
       )
       .join('');
-    const hitung = () => {
-      const n = document.querySelectorAll('input[name="perlengkapan"]:checked').length;
-      $('#perlengkapan-hitung').textContent = `${n}/${daftar.length} ada`;
-    };
-    $('#list-perlengkapan').addEventListener('change', hitung);
-    hitung();
-  }
+    hitungPerlengkapan();
+  };
+  const hitungPerlengkapan = () => {
+    const n = document.querySelectorAll('input[name="perlengkapan"]:checked').length;
+    $('#perlengkapan-hitung').textContent = `${n}/${daftar.length} ada`;
+  };
+  $('#list-perlengkapan').addEventListener('change', hitungPerlengkapan);
+  sel.addEventListener('change', terapkanKendaraan);
+  terapkanKendaraan();
+  if (tipe === 'bongkar') $('#sub-judul').textContent = info.plat ? `Armada ${info.plat}` : 'Check-out bongkar';
 
   // Foto bukti
   let foto = null;
@@ -475,6 +493,8 @@ async function initTrip() {
 
     if (!lokasi) return showMsg(tipe === 'muat' ? 'Lokasi muat / rute belum diisi.' : 'Lokasi bongkar belum diisi.', true);
     if (tipe === 'muat') {
+      if (!k) return showMsg('Pilih kendaraan yang dibawa.', true);
+      rec.plat = k.Plat;
       const jenis = $('input[name="jenisMuatan"]:checked')?.value;
       if (!jenis) return showMsg('Pilih jenis muatan: Kantor atau Luar.', true);
       rec.jenisMuatan = jenis;

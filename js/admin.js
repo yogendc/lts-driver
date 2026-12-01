@@ -446,22 +446,22 @@
       ? list
           .map(
             (m) => `
-        <button type="button" data-nom="${esc(m.ID)}" class="text-left ${KARTU} flex flex-col gap-gutter-sm hover:bg-light-surface-container-low">
+        <button type="button" data-nom="${esc(m.ID)}" ${!SUPER && m.terisi ? 'disabled' : ''} class="text-left ${KARTU} flex flex-col gap-gutter-sm ${!SUPER && m.terisi ? '' : 'hover:bg-light-surface-container-low'}">
           <span class="flex items-center justify-between gap-gutter-sm">
             <span class="font-mono text-title-md">${esc(m.Plat)}</span>
-            ${m.terisi ? badge('Aktif', rupiah(m.Nominal)) : badge('Menunggu', 'Belum diisi')}
+            ${m.terisi ? badge('Aktif', SUPER ? rupiah(m.Nominal) : 'Sudah diisi') : badge('Menunggu', 'Belum diisi')}
           </span>
           <span class="font-body text-label-sm text-light-on-surface-variant">${esc(m.Nama)} · muat ${esc(String(m.CheckIn).slice(0, 16))} · ${esc(m.LokasiMuat)}${m.Status === 'berjalan' ? ' · sedang jalan' : ''}</span>
           ${m.terisi ? `<span class="grid grid-cols-2 gap-gutter-xs">
-            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(m.Tujuan1)} ${m.Persen1}%<br><b class="tabular-nums">${rupiah(m.Rp1)}</b></span>
-            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(m.Tujuan2)} ${m.Persen2}%<br><b class="tabular-nums">${rupiah(m.Rp2)}</b></span>
+            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(m.Tujuan1)} ${m.Persen1}%${SUPER ? `<br><b class="tabular-nums">${rupiah(m.Rp1)}</b>` : ''}</span>
+            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(m.Tujuan2)} ${m.Persen2}%${SUPER ? `<br><b class="tabular-nums">${rupiah(m.Rp2)}</b>` : ''}</span>
           </span>
-          <span class="font-body text-label-sm text-light-on-surface-variant">Diisi ${esc(m.NominalOleh)} · ${esc(m.NominalPada.slice(0, 16))}</span>` : ''}
+          <span class="font-body text-label-sm text-light-on-surface-variant">Diisi ${esc(m.NominalOleh)} · ${esc(m.NominalPada.slice(0, 16))}${SUPER ? '' : ' · hanya Super Admin yang bisa melihat & mengubah'}</span>` : ''}
         </button>`
           )
           .join('')
       : `<p class="font-body text-body-md text-light-on-surface-variant">${filterNominal === 'Belum diisi' ? 'Semua muatan kantor sudah diisi nominal.' : 'Belum ada muatan kantor dalam 2 bulan terakhir.'}</p>`;
-    document.querySelectorAll('[data-nom]').forEach((b) =>
+    document.querySelectorAll('[data-nom]:not([disabled])').forEach((b) =>
       b.addEventListener('click', () => formNominal(muatan.find((m) => m.ID === b.dataset.nom)))
     );
   }
@@ -471,7 +471,7 @@
       'Nominal · ' + m.Plat,
       `
       <p class="font-body text-label-sm text-light-on-surface-variant">${esc(m.Nama)} · muat ${esc(String(m.CheckIn).slice(0, 16))} · ${esc(m.LokasiMuat)}</p>
-      ${field('Total nominal (Rp)', inputAngka('Nominal', m.terisi ? m.Nominal : '', '50.000.000'))}
+      ${field('Total nominal (Rp)', inputAngka('Nominal', SUPER && m.terisi ? m.Nominal : '', '50.000.000'), SUPER ? '' : 'Setelah disimpan, nominal hanya bisa dilihat dan diubah oleh Super Admin. Periksa sebelum menyimpan.')}
       <div class="flex flex-col gap-gutter-sm rounded-lg border border-light-outline-variant p-gutter-sm">
         <span class="font-headline text-title-md">Pembagian tujuan</span>
         <div class="grid grid-cols-[1fr_5.5rem] gap-gutter-sm items-end">
@@ -544,7 +544,8 @@
           : `<li class="font-body text-body-md text-light-on-surface-variant">${kosong}</li>`;
       const totalNominal = r.bulan.reduce((t, b) => t + b.nominal, 0);
       const belum = r.bulan.reduce((t, b) => t + b.nominalBelum, 0);
-      $('#lap-nominal').innerHTML = `
+      $('#lap-nominal').hidden = !r.bolehLihatNominal;
+      if (r.bolehLihatNominal) $('#lap-nominal').innerHTML = `
         <h3 class="font-headline text-title-md">Nominal Muatan Kantor</h3>
         ${r.bulan.map((b) => `<div class="flex justify-between font-body text-body-md tabular-nums"><span>${esc(b.label)}</span><span>${rupiah(b.nominal)}${b.nominalBelum ? ` <span class="text-warning text-label-sm">(${b.nominalBelum} belum diisi)</span>` : ''}</span></div>`).join('')}
         <div class="border-t border-light-outline-variant pt-gutter-sm flex flex-col gap-gutter-xs">

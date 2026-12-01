@@ -6,8 +6,8 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <script src="js/config.js?v=7" defer></script>
-  <script src="js/app.js?v=7" defer></script>
+  <script src="js/config.js?v=9" defer></script>
+  <script src="js/app.js?v=9" defer></script>
   <title>Form Check-in &amp; Check-out — Lintasindo Driver PWA</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
@@ -227,6 +227,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <!-- Data Muat (hanya saat Check-in Muat) -->
         <div id="blok-muat" class="flex flex-col gap-gutter-md">
+          <article class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex flex-col gap-gutter-sm">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-label-md">Kendaraan yang dibawa</span>
+              <select id="pilih-kendaraan" class="w-full min-h-12 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-lg focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 font-mono"></select>
+            </label>
+            <div id="info-kendaraan" class="flex flex-col gap-gutter-xs"></div>
+          </article>
+
           <article class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex flex-col gap-gutter-sm">
             <span class="font-body text-label-md">Jenis Muatan</span>
             <div class="grid grid-cols-2 gap-gutter-sm">
