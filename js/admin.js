@@ -281,11 +281,7 @@
 
   /* ---------- Mulai ---------- */
   $('#adm-nama').textContent = user.nama || 'Dashboard';
-  $('#btn-keluar').addEventListener('click', () => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-    location.replace('index.html');
-  });
+  $('#btn-keluar').addEventListener('click', keluar);
   bukaTab('dashboard');
   muat();
 })();

@@ -1,7 +1,7 @@
 /* Lintasindo Driver PWA — logika prototype.
    Isi API_URL dengan URL Web App GAS (berakhiran /exec) setelah backend di-deploy.
    Selama API_URL belum diisi, aplikasi berjalan dalam MODE DEMO (data palsu). */
-const APP_VERSI = 'v4';
+const APP_VERSI = 'v5';
 const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
 const TOKEN_KEY = 'ld-token';
@@ -129,8 +129,46 @@ function initLogin() {
   );
 }
 
+/* ---------- Keluar ---------- */
+function keluar() {
+  if (queue().length && !confirm('Masih ada ' + queue().length + ' catatan belum terkirim. Tetap keluar? Catatan tetap disimpan di HP ini.')) return;
+  if (!queue().length && !confirm('Keluar dari akun?')) return;
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  location.replace('index.html');
+}
+
 /* ---------- Beranda ---------- */
 function initBeranda() {
+  // Tombol Keluar di header
+  const badgeOnline = document.querySelector('header [role="status"]');
+  if (badgeOnline && !document.getElementById('btn-keluar')) {
+    const b = document.createElement('button');
+    b.id = 'btn-keluar';
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Keluar');
+    b.className = 'inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-primary shrink-0';
+    b.innerHTML = '<span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>';
+    b.addEventListener('click', keluar);
+    const wrap = document.createElement('div');
+    wrap.className = 'flex items-center gap-gutter-xs shrink-0';
+    badgeOnline.replaceWith(wrap);
+    wrap.append(badgeOnline, b);
+  }
+  // Menu Profil di navigasi bawah juga untuk keluar
+  [...document.querySelectorAll('nav a')].forEach((a) => {
+    if (a.textContent.includes('Profil')) a.addEventListener('click', (e) => { e.preventDefault(); keluar(); });
+    if (a.textContent.includes('Beranda')) a.setAttribute('href', 'beranda.html');
+  });
+  const userData = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
+  if (userData?.role === 'admin') {
+    const link = document.createElement('a');
+    link.href = 'admin.html';
+    link.className = 'block text-center font-body text-label-md text-light-primary underline';
+    link.textContent = 'Buka Dashboard Super Admin';
+    document.querySelector('main > div')?.prepend(link);
+  }
+
   const user = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
   if (user?.nama) $('h1').textContent = user.nama;
 
