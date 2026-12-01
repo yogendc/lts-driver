@@ -167,7 +167,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </head>
 <body data-page="admin" class="bg-light-surface text-light-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col bg-light-surface">
-    <header class="relative bg-gradient-to-br from-light-primary to-light-primary-container text-light-on-primary pt-gutter-lg pb-10 px-page-margin rounded-b-xl overflow-hidden">
+    <header class="relative bg-gradient-to-br from-light-primary to-light-primary-container text-light-on-primary pt-gutter-lg pb-gutter-lg px-page-margin rounded-b-xl overflow-hidden">
       <div class="absolute inset-x-0 bottom-0 h-1.5 bg-gradient-to-r from-light-primary-container to-brand-mint" aria-hidden="true"></div>
       <div class="max-w-2xl mx-auto flex items-center justify-between gap-gutter-sm relative z-10">
         <div class="flex items-center gap-gutter-sm min-w-0">
@@ -185,7 +185,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
     </header>
 
-    <main class="flex-1 px-page-margin -mt-6 pb-28 relative z-20">
+    <main class="flex-1 px-page-margin pt-gutter-lg pb-28 relative z-20">
       <div class="max-w-2xl mx-auto flex flex-col gap-gutter-lg">
         <p id="adm-pesan" hidden class="rounded-lg px-gutter-md py-gutter-sm font-body text-label-md"></p>
 
