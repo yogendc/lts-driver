@@ -1,7 +1,7 @@
 /* Lintasindo Driver PWA — logika prototype.
    Isi API_URL dengan URL Web App GAS (berakhiran /exec) setelah backend di-deploy.
    Selama API_URL belum diisi, aplikasi berjalan dalam MODE DEMO (data palsu). */
-const APP_VERSI = 'v3';
+const APP_VERSI = 'v4';
 const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
 const TOKEN_KEY = 'ld-token';
@@ -116,7 +116,7 @@ function initLogin() {
       if (!r.ok) return showErr(r.message || 'Login gagal.');
       localStorage.setItem(TOKEN_KEY, r.token);
       localStorage.setItem(USER_KEY, JSON.stringify(r.user || {}));
-      location.href = 'beranda.html';
+      location.href = r.user && r.user.role === 'admin' ? 'admin.html' : 'beranda.html';
     } catch {
       showErr('Tidak bisa terhubung. Periksa sinyal lalu coba lagi.');
     } finally {
@@ -255,8 +255,9 @@ function initTrip() {
 /* ---------- Inisialisasi ---------- */
 function mulai() {
   const isLogin = !!document.querySelector('input[type="tel"]');
+  const isAdmin = document.body.dataset.page === 'admin';
   const isTrip = !!document.getElementById('submit-btn');
-  const isBeranda = !isLogin && !isTrip;
+  const isBeranda = !isLogin && !isTrip && !isAdmin;
 
   const label = [...document.querySelectorAll('span')].find((s) => s.textContent.trim() === 'v1.1');
   if (label) label.textContent = 'app ' + APP_VERSI + (MOCK ? ' · DEMO' : '');

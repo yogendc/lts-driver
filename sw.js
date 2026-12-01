@@ -1,6 +1,6 @@
 // Network-first: selalu ambil versi terbaru, pakai cache hanya saat offline.
-const CACHE = 'ld-v3';
-const SHELL = ['./', 'index.html', 'beranda.html', 'checkin.html', 'js/app.js', 'js/config.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'ld-v4';
+const SHELL = ['./', 'index.html', 'beranda.html', 'checkin.html', 'admin.html', 'js/admin.js', 'js/app.js', 'js/config.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));
