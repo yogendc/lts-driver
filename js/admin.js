@@ -97,7 +97,7 @@
       ['route', 'Sedang Jalan', r.berjalan, 'text-light-primary-container', 'jalan'],
       ['calendar_month', 'Trip Bulan Ini', r.tripBulanIni, 'text-light-primary-container', 'laporan'],
       ['local_shipping', 'Mobil Jalan Bulan Ini', r.mobilJalanBulanIni, 'text-success', 'laporan'],
-      ['payments', 'Ongkos Bulan Ini', rupiah(r.ongkosBulanIni), 'text-success', 'laporan'],
+      ...(SUPER ? [['payments', 'Ongkos Bulan Ini', rupiah(r.ongkosBulanIni), 'text-success', 'laporan']] : []),
       ['handshake', 'Muatan Luar Bulan Ini', r.muatanLuarBulanIni, 'text-warning', 'laporan'],
       ['request_quote', 'Nominal Kantor Belum Diisi', r.nominalBelum, 'text-warning', 'nominal'],
       ['pending_actions', 'Supir Menunggu Verifikasi', r.supirMenunggu, 'text-warning', SUPER ? 'menunggu' : ''],
@@ -179,7 +179,7 @@
           <p class="font-body text-label-sm text-light-on-surface-variant">Muat: ${esc(t.LokasiMuat)} · ${esc(String(t.CheckIn).slice(0, 16))}</p>
           <div class="flex flex-wrap items-center gap-gutter-xs">
             ${badge(t.JenisMuatan === 'Luar' ? 'Menunggu' : 'Aktif', 'Muatan ' + (t.JenisMuatan || '-'))}
-            <span class="font-body text-label-md tabular-nums">${rupiah(t.Ongkos)}</span>
+            ${SUPER ? `<span class="font-body text-label-md tabular-nums">${rupiah(t.Ongkos)}</span>` : ''}
           </div>
           ${t.PJNama ? `<p class="font-body text-label-sm">PJ: <b>${esc(t.PJNama)}</b>${t.PJHP ? ` · <a class="text-light-primary underline" href="https://wa.me/${esc(t.PJHP)}" target="_blank" rel="noopener">+${esc(t.PJHP)}</a>` : ''}</p>` : ''}
           ${t.PerlengkapanKurang ? `<p class="font-body text-label-sm text-light-error">Perlengkapan kurang: ${esc(t.PerlengkapanKurang)}</p>` : ''}
@@ -200,6 +200,13 @@
     return hari ? `${hari} hari ${jam} jam` : jam ? `${jam} jam ${mnt} mnt` : `${mnt} mnt`;
   }
 
+  /** Singkatan kota tujuan: Banjarmasin → BJM, Balikpapan → BPN */
+  function singkatTujuan(nama) {
+    const kamus = { banjarmasin: 'BJM', balikpapan: 'BPN', samarinda: 'SRI', surabaya: 'SUB', jakarta: 'JKT', makassar: 'MKS', pontianak: 'PNK', palangkaraya: 'PKY' };
+    const k = String(nama || '').trim().toLowerCase();
+    return kamus[k] || String(nama || '-').trim().slice(0, 3).toUpperCase();
+  }
+
   function lihatArmada() {
     const jalan = data.berjalan || [];
     const platJalan = jalan.map((t) => t.Plat);
@@ -215,6 +222,12 @@
         <span class="font-body text-body-md"><b>${esc(t.Nama)}</b></span>
         <span class="font-body text-label-sm text-light-on-surface-variant">Check-in muat ${esc(String(t.CheckIn).slice(0, 16))} · ${esc(t.LokasiMuat)}</span>
         <span class="font-body text-label-sm">Muatan ${esc(t.JenisMuatan || '-')}${t.PJNama ? ' · PJ ' + esc(t.PJNama) : ''}</span>
+        ${SUPER && t.JenisMuatan === 'Kantor' ? (t.NominalTerisi
+          ? `<div class="flex flex-col gap-0.5">
+              <div class="flex justify-between font-body text-label-md tabular-nums"><span><b>${esc(singkatTujuan(t.Tujuan1))}</b> ${t.Persen1}%</span><span><b>${esc(singkatTujuan(t.Tujuan2))}</b> ${t.Persen2}%</span></div>
+              <div class="h-2 rounded-full bg-light-surface-container overflow-hidden flex"><div class="h-full bg-light-primary-container" style="width:${t.Persen1}%"></div><div class="h-full bg-brand-mint" style="width:${t.Persen2}%"></div></div>
+            </div>`
+          : '<span class="font-body text-label-sm text-warning">Persentase BJM / BPN belum diisi (menu Nominal)</span>') : ''}
         ${t.PerlengkapanKurang ? `<span class="font-body text-label-sm text-light-error">Perlengkapan kurang: ${esc(t.PerlengkapanKurang)}</span>` : ''}
       </div>`
       )
@@ -575,8 +588,8 @@
           </span>
           <span class="font-body text-label-sm text-light-on-surface-variant">${esc(m.Nama)} · muat ${esc(String(m.CheckIn).slice(0, 16))} · ${esc(m.LokasiMuat)}${m.Status === 'berjalan' ? ' · sedang jalan' : ''}</span>
           ${m.terisi ? `<span class="grid grid-cols-2 gap-gutter-xs">
-            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(m.Tujuan1)} ${m.Persen1}%${SUPER ? `<br><b class="tabular-nums">${rupiah(m.Rp1)}</b>` : ''}</span>
-            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(m.Tujuan2)} ${m.Persen2}%${SUPER ? `<br><b class="tabular-nums">${rupiah(m.Rp2)}</b>` : ''}</span>
+            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(m.Tujuan1)}${SUPER ? ' ' + m.Persen1 + '%' : ''}${SUPER ? `<br><b class="tabular-nums">${rupiah(m.Rp1)}</b>` : ''}</span>
+            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(m.Tujuan2)}${SUPER ? ' ' + m.Persen2 + '%' : ''}${SUPER ? `<br><b class="tabular-nums">${rupiah(m.Rp2)}</b>` : ''}</span>
           </span>
           <span class="font-body text-label-sm text-light-on-surface-variant">Diisi ${esc(m.NominalOleh)} · ${esc(m.NominalPada.slice(0, 16))}${SUPER ? '' : ' · hanya Super Admin yang bisa melihat & mengubah'}</span>` : ''}
         </button>`
@@ -621,6 +634,10 @@
               <div class="flex justify-between font-body text-body-md tabular-nums"><span>${esc(nama)}</span><span><b>${p}%</b> · ${rupiah(rp)}</span></div>
               <div class="h-2 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full ${warna}" style="width:${p}%"></div></div>
             </div>`;
+          if (!SUPER) {
+            $('#hasil-bagi').innerHTML = `<div class="flex justify-between font-headline text-title-md tabular-nums"><span>Total yang diketik</span><span>${rupiah(t)}</span></div>`;
+            return;
+          }
           $('#hasil-bagi').innerHTML =
             bar(f.querySelector('[name=Tujuan1]').value, pa, a, 'bg-light-primary-container') +
             bar(f.querySelector('[name=Tujuan2]').value, pb, b, 'bg-brand-mint') +
@@ -651,7 +668,7 @@
             <div class="h-full bg-warning" style="width:${Math.round((b.luar / maks) * 100)}%"></div>
           </div>
           <div class="flex justify-between font-body text-label-sm text-light-on-surface-variant tabular-nums">
-            <span>Kantor ${b.kantor} · ${rupiah(b.ongkosKantor)}</span><span>Luar ${b.luar} · ${rupiah(b.ongkosLuar)}</span>
+            <span>Kantor ${b.kantor}${SUPER ? ' · ' + rupiah(b.ongkosKantor) : ''}</span><span>Luar ${b.luar}${SUPER ? ' · ' + rupiah(b.ongkosLuar) : ''}</span>
           </div>
         </div>`
           )
@@ -660,9 +677,9 @@
           <span class="inline-flex items-center gap-gutter-xs"><span class="w-3 h-3 rounded-sm bg-light-primary-container"></span>Muatan kantor</span>
           <span class="inline-flex items-center gap-gutter-xs"><span class="w-3 h-3 rounded-sm bg-warning"></span>Muatan luar</span>
         </div>
-        <div class="border-t border-light-outline-variant pt-gutter-sm flex justify-between font-headline text-title-md tabular-nums">
+        ${SUPER ? `<div class="border-t border-light-outline-variant pt-gutter-sm flex justify-between font-headline text-title-md tabular-nums">
           <span>Total ongkos 3 bulan</span><span>${rupiah(total.k + total.l)}</span>
-        </div>
+        </div>` : ''}
         <p class="font-body text-label-sm text-light-on-surface-variant">Jarak dihitung garis lurus dari titik check-in ke titik check-out, bukan jarak tempuh di jalan.</p>`;
       const daftar = (arr, kosong) =>
         arr && arr.length
