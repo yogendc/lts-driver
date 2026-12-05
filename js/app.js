@@ -1,6 +1,6 @@
 /* Lintasindo Driver PWA — logika aplikasi supir.
    URL backend diisi di js/config.js (window.API_URL). */
-const APP_VERSI = 'v10';
+const APP_VERSI = 'v12';
 const LOGO_KEY = 'ld-logo';
 const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
@@ -168,7 +168,8 @@ function initLogin() {
       if (!r.ok) return showErr(r.message || 'Login gagal.');
       localStorage.setItem(TOKEN_KEY, r.token);
       localStorage.setItem(USER_KEY, JSON.stringify(r.user || {}));
-      location.href = r.user && (r.user.role === 'admin' || r.user.role === 'kantor') ? 'admin.html' : 'beranda.html';
+      // replace: halaman login tidak tersisa di riwayat, jadi Kembali tidak membuka login lagi
+      location.replace(r.user && (r.user.role === 'admin' || r.user.role === 'kantor') ? 'admin.html' : 'beranda.html');
     } catch {
       showErr('Tidak bisa terhubung. Periksa sinyal lalu coba lagi.');
     } finally {
@@ -242,6 +243,7 @@ function initDaftar() {
 
 /* ---------- Beranda supir ---------- */
 async function initBeranda() {
+  jagaKembali();
   $('#btn-keluar').addEventListener('click', keluar);
   $('#nav-keluar').addEventListener('click', (e) => {
     e.preventDefault();
@@ -378,7 +380,8 @@ async function initTrip() {
   const info = bacaJSON(INFO_KEY, {}) || {};
   const pilihan = info.pilihanKendaraan || (info.kendaraan ? [info.kendaraan] : []);
   let k = null; // kendaraan terpilih
-  $('button[aria-label^="Kembali"]')?.addEventListener('click', () => (location.href = 'beranda.html'));
+  const keBeranda = () => (document.referrer.includes('beranda.html') && history.length > 1 ? history.back() : location.replace('beranda.html'));
+  $('button[aria-label^="Kembali"]')?.addEventListener('click', keBeranda);
 
   // Jenis aktivitas
   let tipe = new URLSearchParams(location.search).get('type') || (info.berjalan ? 'bongkar' : 'muat');
@@ -387,7 +390,8 @@ async function initTrip() {
     tipe = t;
     if (typeof pilihAsli === 'function') pilihAsli(t);
     $('#blok-muat').hidden = t !== 'muat';
-    $('#lokasi-label').textContent = t === 'muat' ? 'Lokasi Muat / Rute' : 'Lokasi Bongkar';
+    // Check-out hanya koordinat, waktu, dan foto bongkar
+    $('#kartu-lokasi').hidden = t !== 'muat';
   };
   window.selectType = pilihTipe;
   pilihTipe(tipe);
@@ -492,7 +496,7 @@ async function initTrip() {
     const lokasi = $('#lokasi').value.trim();
     const rec = { id: crypto.randomUUID(), tipe, lokasi, dibuat: new Date().toISOString() };
 
-    if (!lokasi) return showMsg(tipe === 'muat' ? 'Lokasi muat / rute belum diisi.' : 'Lokasi bongkar belum diisi.', true);
+    if (tipe === 'muat' && !lokasi) return showMsg('Lokasi muat / rute belum diisi.', true);
     if (tipe === 'muat') {
       if (!k) return showMsg('Pilih kendaraan yang dibawa.', true);
       rec.plat = k.Plat;
@@ -528,7 +532,7 @@ async function initTrip() {
       } catch {
         enqueue(rec);
         showMsg('Sinyal lemah: disimpan di antrean offline. Akan terkirim otomatis saat ada sinyal.');
-        setTimeout(() => (location.href = 'beranda.html'), 2500);
+        setTimeout(keBeranda, 2500);
         return;
       }
       if (!r.ok) return showMsg(r.message || 'Ditolak server.', true);
@@ -536,14 +540,41 @@ async function initTrip() {
       showMsg(
         r.perlengkapanKurang && r.perlengkapanKurang.length
           ? `Berhasil. Perlengkapan kurang dilaporkan: ${r.perlengkapanKurang.join(', ')}.`
-          : `Berhasil tercatat pukul ${String(r.waktu || '').slice(11, 16)} WIB.`
+          : `Berhasil tercatat pukul ${String(r.waktu || '').slice(11, 16)} WIB.${r.jarakKm !== undefined && r.jarakKm !== '' ? ` Jarak dari titik muat ±${String(r.jarakKm).replace('.', ',')} km.` : ''}`
       );
-      setTimeout(() => (location.href = 'beranda.html'), 1800);
+      setTimeout(keBeranda, 1800);
     } catch (err) {
       showMsg(err.message || 'Gagal menyimpan. Coba lagi.', true);
     } finally {
       setBusy(submitBtn, false);
     }
+  });
+}
+
+/* ---------- Tombol Kembali HP ---------- */
+function toastKeluar() {
+  let t = document.getElementById('ld-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'ld-toast';
+    t.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:9999;background:#2E3037;color:#fff;padding:10px 16px;border-radius:999px;font:14px sans-serif;transition:opacity .2s';
+    document.body.appendChild(t);
+  }
+  t.textContent = 'Tekan Kembali sekali lagi untuk keluar';
+  t.style.opacity = '1';
+  clearTimeout(t._h);
+  t._h = setTimeout(() => (t.style.opacity = '0'), 1800);
+}
+
+/** Halaman utama (beranda): Kembali tidak langsung keluar aplikasi. */
+function jagaKembali() {
+  if (!(history.state && history.state.penjaga)) history.pushState({ penjaga: 1 }, '');
+  let terakhir = 0;
+  window.addEventListener('popstate', () => {
+    if (Date.now() - terakhir < 2000) return history.back();
+    terakhir = Date.now();
+    history.pushState({ penjaga: 1 }, '');
+    toastKeluar();
   });
 }
 

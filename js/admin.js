@@ -55,8 +55,13 @@
   }
 
   /* ---------- Tab ---------- */
-  function bukaTab(nama) {
+  let tabAktif = 'dashboard';
+  function bukaTab(nama, dariRiwayat = false) {
     if (!TAB.includes(nama)) nama = 'dashboard';
+    // Simpan ke riwayat agar tombol Kembali HP kembali ke tab sebelumnya, bukan keluar aplikasi
+    if (!dariRiwayat && nama !== tabAktif) history.pushState({ tab: nama }, '');
+    tabAktif = nama;
+    window.scrollTo(0, 0);
     ['dashboard', 'supir', 'kendaraan', 'nominal', 'laporan'].forEach((t) => ($('#tab-' + t).hidden = t !== nama));
     document.querySelectorAll('.nav-tab').forEach((b) => {
       const aktif = b.dataset.tab === nama;
@@ -87,27 +92,48 @@
   /* ---------- Dashboard ---------- */
   function renderDashboard() {
     const r = data.ringkasan || {};
+    // [ikon, label, nilai, warna, aksi saat diketuk]
     const kartu = [
-      ['route', 'Sedang Jalan', r.berjalan, 'text-light-primary-container'],
-      ['calendar_month', 'Trip Bulan Ini', r.tripBulanIni, 'text-light-primary-container'],
-      ['local_shipping', 'Mobil Jalan Bulan Ini', r.mobilJalanBulanIni, 'text-success'],
-      ['payments', 'Ongkos Bulan Ini', rupiah(r.ongkosBulanIni), 'text-success'],
-      ['handshake', 'Muatan Luar Bulan Ini', r.muatanLuarBulanIni, 'text-warning'],
-      ['request_quote', 'Nominal Kantor Belum Diisi', r.nominalBelum, 'text-warning'],
-      ['pending_actions', 'Supir Menunggu Verifikasi', r.supirMenunggu, 'text-warning'],
-      ['badge', 'Supir Aktif', r.supirAktif, 'text-success'],
-      ['garage', 'Kendaraan Aktif', r.kendaraanAktif, 'text-light-primary-container'],
+      ['route', 'Sedang Jalan', r.berjalan, 'text-light-primary-container', 'jalan'],
+      ['calendar_month', 'Trip Bulan Ini', r.tripBulanIni, 'text-light-primary-container', 'laporan'],
+      ['local_shipping', 'Mobil Jalan Bulan Ini', r.mobilJalanBulanIni, 'text-success', 'laporan'],
+      ['payments', 'Ongkos Bulan Ini', rupiah(r.ongkosBulanIni), 'text-success', 'laporan'],
+      ['handshake', 'Muatan Luar Bulan Ini', r.muatanLuarBulanIni, 'text-warning', 'laporan'],
+      ['request_quote', 'Nominal Kantor Belum Diisi', r.nominalBelum, 'text-warning', 'nominal'],
+      ['pending_actions', 'Supir Menunggu Verifikasi', r.supirMenunggu, 'text-warning', SUPER ? 'menunggu' : ''],
+      ['badge', 'Supir Aktif', r.supirAktif, 'text-success', SUPER ? 'supir' : ''],
+      ['garage', 'Kendaraan Aktif', r.kendaraanAktif, 'text-light-primary-container', 'jalan'],
     ];
     $('#kartu-ringkasan').innerHTML = kartu
       .map(
-        ([ikon, label, nilai, warna]) => `
-      <article class="${KARTU} flex flex-col gap-gutter-xs">
-        <span class="material-symbols-outlined text-[22px] ${warna}" aria-hidden="true">${ikon}</span>
+        ([ikon, label, nilai, warna, aksi]) => `
+      <${aksi ? `button type="button" data-kartu="${aksi}"` : 'article'} class="${KARTU} text-left flex flex-col gap-gutter-xs ${aksi ? 'hover:bg-light-surface-container-low active:scale-[0.98] transition-transform' : ''}">
+        <span class="flex items-center justify-between w-full">
+          <span class="material-symbols-outlined text-[22px] ${warna}" aria-hidden="true">${ikon}</span>
+          ${aksi ? '<span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>' : ''}
+        </span>
         <span class="font-headline ${String(nilai).length > 9 ? 'text-title-lg' : 'text-headline-lg'} tabular-nums">${esc(nilai ?? 0)}</span>
         <span class="font-body text-label-sm text-light-on-surface-variant">${label}</span>
-      </article>`
+      </${aksi ? 'button' : 'article'}>`
       )
       .join('');
+    document.querySelectorAll('[data-kartu]').forEach((el) =>
+      el.addEventListener('click', () => {
+        const a = el.dataset.kartu;
+        if (a === 'jalan') return lihatArmada();
+        if (a === 'menunggu') {
+          filterSupir = 'Menunggu';
+          renderSupir();
+          return bukaTab('supir');
+        }
+        if (a === 'supir') {
+          filterSupir = 'Aktif';
+          renderSupir();
+          return bukaTab('supir');
+        }
+        bukaTab(a);
+      })
+    );
 
     const p = data.peringatan || [];
     const baris = [];
@@ -161,6 +187,61 @@
           )
           .join('')
       : '<p class="font-body text-body-md text-light-on-surface-variant">Tidak ada perjalanan yang sedang berjalan.</p>';
+  }
+
+  /* ---------- Posisi armada: sedang jalan / di pool ---------- */
+  function lamaJalan(checkIn) {
+    const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(String(checkIn));
+    if (!m) return '';
+    // Waktu server dalam WIB (UTC+7)
+    const mulai = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 7, +m[5]);
+    const menit = Math.max(0, Math.round((Date.now() - mulai) / 60000));
+    const hari = Math.floor(menit / 1440), jam = Math.floor((menit % 1440) / 60), mnt = menit % 60;
+    return hari ? `${hari} hari ${jam} jam` : jam ? `${jam} jam ${mnt} mnt` : `${mnt} mnt`;
+  }
+
+  function lihatArmada() {
+    const jalan = data.berjalan || [];
+    const platJalan = jalan.map((t) => t.Plat);
+    const diPool = (data.kendaraan || []).filter((k) => k.Status !== 'Nonaktif' && !platJalan.includes(k.Plat));
+    const kartuJalan = jalan
+      .map(
+        (t) => `
+      <div class="rounded-lg border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-mono text-title-md">${esc(t.Plat)}</span>
+          ${badge('Aktif', 'Jalan ' + lamaJalan(t.CheckIn))}
+        </div>
+        <span class="font-body text-body-md"><b>${esc(t.Nama)}</b></span>
+        <span class="font-body text-label-sm text-light-on-surface-variant">Check-in muat ${esc(String(t.CheckIn).slice(0, 16))} · ${esc(t.LokasiMuat)}</span>
+        <span class="font-body text-label-sm">Muatan ${esc(t.JenisMuatan || '-')}${t.PJNama ? ' · PJ ' + esc(t.PJNama) : ''}</span>
+        ${t.PerlengkapanKurang ? `<span class="font-body text-label-sm text-light-error">Perlengkapan kurang: ${esc(t.PerlengkapanKurang)}</span>` : ''}
+      </div>`
+      )
+      .join('');
+    const kartuPool = diPool
+      .map(
+        (k) => `
+      <div class="rounded-lg bg-light-surface-container-low p-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <span class="min-w-0"><span class="block font-mono text-label-md">${esc(k.Plat)}</span><span class="block font-body text-label-sm text-light-on-surface-variant truncate">${esc(k.Jenis || '-')} · ${ribuan(k.KmTerakhir)} km</span></span>
+        ${badge('Nonaktif', 'Tidak jalan')}
+      </div>`
+      )
+      .join('');
+    bukaSheet(
+      'Posisi Armada',
+      `
+      <div class="flex flex-col gap-gutter-sm">
+        <span class="font-headline text-title-md">Sedang jalan / belum check-out (${jalan.length})</span>
+        ${kartuJalan || '<p class="font-body text-body-md text-light-on-surface-variant">Tidak ada kendaraan yang sedang jalan.</p>'}
+      </div>
+      <div class="flex flex-col gap-gutter-sm">
+        <span class="font-headline text-title-md">Tidak jalan (${diPool.length})</span>
+        ${kartuPool || '<p class="font-body text-body-md text-light-on-surface-variant">Semua kendaraan aktif sedang jalan.</p>'}
+      </div>
+    `,
+      null
+    );
   }
 
   /* ---------- Supir ---------- */
@@ -254,11 +335,19 @@
     $('#sheet-isi').innerHTML = isiHtml;
     $('#sheet-pesan').hidden = true;
     simpanAksi = aksi;
+    $('#sheet-simpan').hidden = !aksi; // tanpa aksi = hanya tampilan info
+    // Tombol Kembali HP menutup form ini, bukan keluar aplikasi
+    if ($('#sheet').hidden) history.pushState({ sheet: 1, tab: tabAktif }, '');
     $('#sheet').hidden = false;
+    $('#sheet-form').scrollTop = 0;
     $('#sheet-isi').querySelectorAll('input[inputmode="numeric"]:not([name="PIN"])').forEach(formatRibuan);
     if (setelahTampil) setelahTampil();
   }
-  const tutupSheet = () => ($('#sheet').hidden = true);
+  const tutupSheet = () => {
+    if ($('#sheet').hidden) return;
+    if (history.state && history.state.sheet) history.back(); // popstate akan menyembunyikan
+    else $('#sheet').hidden = true;
+  };
   $('#sheet-tutup').addEventListener('click', tutupSheet);
   $('#sheet').addEventListener('click', (e) => e.target.id === 'sheet' && tutupSheet());
 
@@ -500,41 +589,44 @@
   }
 
   function formNominal(m) {
+    const isi1 = SUPER && m.terisi ? m.Rp1 : '';
+    const isi2 = SUPER && m.terisi ? m.Rp2 : '';
     bukaSheet(
       'Nominal · ' + m.Plat,
       `
       <p class="font-body text-label-sm text-light-on-surface-variant">${esc(m.Nama)} · muat ${esc(String(m.CheckIn).slice(0, 16))} · ${esc(m.LokasiMuat)}</p>
-      ${field('Total nominal (Rp)', inputAngka('Nominal', SUPER && m.terisi ? m.Nominal : '', '50.000.000'), SUPER ? '' : 'Setelah disimpan, nominal hanya bisa dilihat dan diubah oleh Super Admin. Periksa sebelum menyimpan.')}
       <div class="flex flex-col gap-gutter-sm rounded-lg border border-light-outline-variant p-gutter-sm">
-        <span class="font-headline text-title-md">Pembagian tujuan</span>
-        <div class="grid grid-cols-[1fr_5.5rem] gap-gutter-sm items-end">
+        <span class="font-headline text-title-md">Nominal per tujuan</span>
+        <div class="grid grid-cols-[1fr_1.3fr] gap-gutter-sm items-end">
           ${field('Tujuan depan', `<input name="Tujuan1" class="${kelasInput}" value="${esc(m.Tujuan1)}">`)}
-          ${field('%', `<input name="Persen1" inputmode="numeric" maxlength="3" class="${kelasInput} tabular-nums text-center" value="${m.Persen1}">`)}
+          ${field('Rp', inputAngka('Nominal1', isi1, '20.000.000'))}
           ${field('Tujuan belakang', `<input name="Tujuan2" class="${kelasInput}" value="${esc(m.Tujuan2)}">`)}
-          ${field('%', `<input name="Persen2" inputmode="numeric" maxlength="3" class="${kelasInput} tabular-nums text-center" value="${m.Persen2}">`)}
+          ${field('Rp', inputAngka('Nominal2', isi2, '5.000.000'))}
         </div>
-        <div id="hasil-bagi" class="grid grid-cols-2 gap-gutter-xs"></div>
       </div>
+      <div id="hasil-bagi" class="flex flex-col gap-gutter-xs rounded-lg bg-light-surface-container-low p-gutter-sm"></div>
+      ${SUPER ? '' : '<p class="font-body text-label-sm text-warning">Setelah disimpan, nominal hanya bisa dilihat dan diubah oleh Super Admin. Periksa sebelum menyimpan.</p>'}
     `,
-      (v) => api('simpanNominal', { data: { ID: m.ID, Nominal: angka(v.Nominal), Tujuan1: v.Tujuan1, Persen1: angka(v.Persen1), Tujuan2: v.Tujuan2, Persen2: angka(v.Persen2) } }),
+      (v) => api('simpanNominal', { data: { ID: m.ID, Tujuan1: v.Tujuan1, Tujuan2: v.Tujuan2, Nominal1: angka(v.Nominal1), Nominal2: angka(v.Nominal2) } }),
       () => {
         const f = $('#sheet-form');
-        const p1 = f.querySelector('[name=Persen1]');
-        const p2 = f.querySelector('[name=Persen2]');
         const hitung = () => {
-          const n = angka(f.querySelector('[name=Nominal]').value);
-          const a = angka(p1.value);
-          const rp1 = Math.round((n * a) / 100);
-          const total = a + angka(p2.value);
-          $('#hasil-bagi').innerHTML = `
-            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(f.querySelector('[name=Tujuan1]').value)}<br><b class="tabular-nums">${rupiah(rp1)}</b></span>
-            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(f.querySelector('[name=Tujuan2]').value)}<br><b class="tabular-nums">${rupiah(n - rp1)}</b></span>
-            ${total !== 100 ? `<span class="col-span-2 font-body text-label-sm text-light-error">Total persentase ${total}%, harus 100%.</span>` : ''}`;
+          const a = angka(f.querySelector('[name=Nominal1]').value);
+          const b = angka(f.querySelector('[name=Nominal2]').value);
+          const t = a + b;
+          const pa = t ? Math.round((a / t) * 100) : 0;
+          const pb = t ? 100 - pa : 0;
+          const bar = (nama, p, rp, warna) => `
+            <div class="flex flex-col gap-0.5">
+              <div class="flex justify-between font-body text-body-md tabular-nums"><span>${esc(nama)}</span><span><b>${p}%</b> · ${rupiah(rp)}</span></div>
+              <div class="h-2 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full ${warna}" style="width:${p}%"></div></div>
+            </div>`;
+          $('#hasil-bagi').innerHTML =
+            bar(f.querySelector('[name=Tujuan1]').value, pa, a, 'bg-light-primary-container') +
+            bar(f.querySelector('[name=Tujuan2]').value, pb, b, 'bg-brand-mint') +
+            `<div class="flex justify-between font-headline text-title-md tabular-nums border-t border-light-outline-variant pt-gutter-xs"><span>Total</span><span>${rupiah(t)}</span></div>`;
         };
-        // Ubah satu persen, persen lainnya menyesuaikan agar total 100%
-        p1.addEventListener('input', () => { p2.value = Math.max(0, 100 - Math.min(100, angka(p1.value))); hitung(); });
-        p2.addEventListener('input', () => { p1.value = Math.max(0, 100 - Math.min(100, angka(p2.value))); hitung(); });
-        f.querySelectorAll('[name=Nominal],[name=Tujuan1],[name=Tujuan2]').forEach((el) => el.addEventListener('input', hitung));
+        f.querySelectorAll('input').forEach((el) => el.addEventListener('input', hitung));
         hitung();
       }
     );
@@ -553,7 +645,7 @@
           .map(
             (b) => `
         <div class="flex flex-col gap-gutter-xs">
-          <div class="flex justify-between font-body text-label-md"><span>${esc(b.label)}</span><span class="tabular-nums">${b.trip} trip · ${b.mobilJalan} mobil</span></div>
+          <div class="flex justify-between font-body text-label-md"><span>${esc(b.label)}</span><span class="tabular-nums">${b.trip} trip · ${b.mobilJalan} mobil · ±${ribuan(b.jarak || 0)} km</span></div>
           <div class="h-3 rounded-full bg-light-surface-container overflow-hidden flex">
             <div class="h-full bg-light-primary-container" style="width:${Math.round((b.kantor / maks) * 100)}%"></div>
             <div class="h-full bg-warning" style="width:${Math.round((b.luar / maks) * 100)}%"></div>
@@ -570,7 +662,8 @@
         </div>
         <div class="border-t border-light-outline-variant pt-gutter-sm flex justify-between font-headline text-title-md tabular-nums">
           <span>Total ongkos 3 bulan</span><span>${rupiah(total.k + total.l)}</span>
-        </div>`;
+        </div>
+        <p class="font-body text-label-sm text-light-on-surface-variant">Jarak dihitung garis lurus dari titik check-in ke titik check-out, bukan jarak tempuh di jalan.</p>`;
       const daftar = (arr, kosong) =>
         arr && arr.length
           ? arr.map((x, i) => `<li class="flex justify-between gap-gutter-sm font-body text-body-md"><span class="truncate">${i + 1}. ${esc(x.nama)}</span><span class="tabular-nums font-headline">${x.jumlah}</span></li>`).join('')
@@ -685,6 +778,29 @@
     $('#btn-pengaturan').hidden = false;
     $('#btn-pengaturan').addEventListener('click', formPengaturan);
   }
-  bukaTab('dashboard');
+  history.replaceState({ tab: 'dashboard', dasar: 1 }, '');
+  bukaTab('dashboard', true);
+  history.pushState({ tab: 'dashboard' }, ''); // penjaga: Kembali di dashboard tidak langsung keluar
+  let terakhirKembali = 0;
+  window.addEventListener('popstate', (e) => {
+    const st = e.state || {};
+    // 1) Form terbuka → tutup form
+    if (!$('#sheet').hidden) {
+      $('#sheet').hidden = true;
+      if (st.tab && st.tab !== tabAktif) bukaTab(st.tab, true);
+      return;
+    }
+    // 2) Bukan di dashboard → kembali ke tab sebelumnya / dashboard
+    if (!st.dasar) {
+      bukaTab(st.tab || 'dashboard', true);
+      return;
+    }
+    // 3) Sudah di dasar riwayat → tekan sekali lagi untuk keluar
+    if (Date.now() - terakhirKembali < 2000) return history.back();
+    terakhirKembali = Date.now();
+    bukaTab('dashboard', true);
+    history.pushState({ tab: 'dashboard' }, '');
+    toastKeluar();
+  });
   muat();
 })();
