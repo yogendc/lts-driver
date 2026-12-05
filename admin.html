@@ -6,9 +6,9 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <script src="js/config.js?v=14" defer></script>
-  <script src="js/app.js?v=14" defer></script>
-  <script src="js/admin.js?v=14" defer></script>
+  <script src="js/config.js?v=16" defer></script>
+  <script src="js/app.js?v=16" defer></script>
+  <script src="js/admin.js?v=16" defer></script>
   <title>Dashboard Admin — Lintasindo</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
@@ -196,6 +196,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <!-- DASHBOARD -->
         <section id="tab-dashboard" class="flex flex-col gap-gutter-lg">
+          <button type="button" id="btn-catat-manual" hidden class="inline-flex items-center justify-center gap-gutter-xs min-h-12 rounded-full bg-light-primary-container text-light-on-primary font-headline text-label-lg shadow-sm"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit_note</span>Catat muat / bongkar manual</button>
           <div id="kartu-ringkasan" class="grid grid-cols-2 gap-gutter-sm"></div>
           <div class="flex flex-col gap-gutter-sm">
             <h2 class="font-headline text-title-md">Perlu Perhatian</h2>
