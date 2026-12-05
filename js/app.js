@@ -1,6 +1,6 @@
 /* Lintasindo Driver PWA — logika aplikasi supir.
    URL backend diisi di js/config.js (window.API_URL). */
-const APP_VERSI = 'v16';
+const APP_VERSI = 'v18';
 const LOGO_KEY = 'ld-logo';
 const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
@@ -598,12 +598,30 @@ async function muatLogo() {
   } catch {}
 }
 
+/* ---------- Footer kredit ---------- */
+function pasangFooter() {
+  if (document.getElementById('ld-footer')) return;
+  const f = document.createElement('footer');
+  f.id = 'ld-footer';
+  f.className = 'text-center font-body text-label-sm text-light-on-surface-variant py-gutter-md px-page-margin leading-relaxed';
+  f.innerHTML = `<div class="font-headline">© ${new Date().getFullYear()} LTS Driver - Internal Use Only</div>
+    <div>Developed by Yogi DC | ${APP_VERSI}${MOCK ? ' · DEMO' : ''}</div>`;
+  // Taruh di akhir isi halaman (di atas navigasi bawah jika ada)
+  const wadah = document.querySelector('main > div') || document.querySelector('main') || document.body;
+  wadah.appendChild(f);
+}
+
 /* ---------- Inisialisasi ---------- */
 function mulai() {
   const page = document.body.dataset.page || (document.querySelector('input[type="tel"]') ? 'login' : '');
 
   const label = [...document.querySelectorAll('span')].find((s) => s.textContent.trim() === 'v1.1');
-  if (label) label.textContent = 'app ' + APP_VERSI + (MOCK ? ' · DEMO' : '');
+  if (label) {
+    // Label versi lama: di halaman login tampil kecil, di halaman lain disembunyikan (diganti footer)
+    if (page === 'login') label.textContent = APP_VERSI + (MOCK ? ' · DEMO' : '');
+    else label.closest('p')?.remove();
+  }
+  pasangFooter();
 
   const publik = page === 'login' || page === 'daftar';
   if (!publik && !localStorage.getItem(TOKEN_KEY)) return location.replace('index.html');
