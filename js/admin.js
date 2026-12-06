@@ -276,17 +276,18 @@
           ${badge('Aktif', 'Jalan ' + lamaJalan(t.CheckIn))}
         </div>
         <span class="font-body text-body-md"><b>${esc(t.Nama)}</b>${t.IDSupir === 'MANUAL' ? ' <span class="text-light-on-surface-variant text-label-sm">(tanpa akun)</span>' : ''}${t.SupirHP ? ` · <a class="text-light-primary underline text-label-sm" href="https://wa.me/${esc(t.SupirHP)}" target="_blank" rel="noopener">+${esc(t.SupirHP)}</a>` : ''}</span>
-        ${t.Kepemilikan === 'Sewa' ? `<span class="self-start inline-flex px-gutter-sm py-0.5 rounded-full font-body text-label-sm bg-warning-container text-on-warning-container">SEWA · ${esc(t.Vendor || '-')}</span>` : ''}
+        ${t.Kepemilikan === 'Sewa' ? `<span class="self-start inline-flex px-gutter-sm py-0.5 rounded-full font-body text-label-sm bg-warning-container text-on-warning-container">SEWA${t.Vendor ? ' · ' + esc(t.Vendor) : ''}</span>` : ''}
         <span class="font-body text-label-sm text-light-on-surface-variant">Check-in muat ${esc(String(t.CheckIn).slice(0, 16))} WIB · ${esc(t.LokasiMuat)}</span>
         <span class="font-body text-label-sm">Muatan ${esc(t.JenisMuatan || '-')}${t.PJNama ? ' · PJ ' + esc(t.PJNama) : ''}</span>
         ${t.JenisMuatan === 'Kantor' ? (t.NominalTerisi ? blokTujuan(t.tujuan, t.Catatan) : '<span class="font-body text-label-sm text-warning">Persentase tujuan belum diisi (menu Nominal)</span>') : ''}
         ${t.Tonase ? `<span class="font-body text-label-md">Total tonase: <b class="tabular-nums">${ton(t.Tonase)}</b></span>` : ''}
         ${t.PerlengkapanKurang ? `<span class="font-body text-label-sm text-light-error">Perlengkapan kurang: ${esc(t.PerlengkapanKurang)}</span>` : ''}
         ${t.Input ? `<span class="font-body text-label-sm text-light-on-surface-variant">✎ ${esc(t.Input)}</span>` : ''}
-        ${SUPER ? `<div class="grid grid-cols-2 gap-gutter-xs mt-gutter-xs">
+        ${SUPER ? `<div class="grid grid-cols-3 gap-gutter-xs mt-gutter-xs">
+          <button type="button" data-lihat="${esc(t.ID)}" class="inline-flex items-center justify-center gap-gutter-xs min-h-10 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>Lihat</button>
           <button type="button" data-edit="${esc(t.ID)}" class="inline-flex items-center justify-center gap-gutter-xs min-h-10 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>Edit</button>
           <button type="button" data-out="${esc(t.ID)}" class="inline-flex items-center justify-center gap-gutter-xs min-h-10 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">inventory_2</span>Check-out</button>
-        </div>` : ''}
+        </div>` : `<button type="button" data-lihat="${esc(t.ID)}" class="mt-gutter-xs inline-flex items-center justify-center gap-gutter-xs min-h-10 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>Lihat &amp; bagikan</button>`}
       </div>`
       )
       .join('');
@@ -304,7 +305,10 @@
       `
       ${SUPER ? `<button type="button" id="btn-muat-manual" class="inline-flex items-center justify-center gap-gutter-xs min-h-11 rounded-full bg-light-primary-container text-light-on-primary font-headline text-label-md"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>Catat muat manual</button>` : ''}
       <div class="flex flex-col gap-gutter-sm">
-        <span class="font-headline text-title-md">Sedang jalan / belum check-out (${jalan.length})</span>
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-headline text-title-md">Sedang jalan / belum check-out (${jalan.length})</span>
+          ${jalan.length ? `<button type="button" id="btn-bagi-semua" class="shrink-0 inline-flex items-center gap-1 px-gutter-sm min-h-9 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-sm"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">share</span>Semua</button>` : ''}
+        </div>
         ${kartuJalan || '<p class="font-body text-body-md text-light-on-surface-variant">Tidak ada kendaraan yang sedang jalan.</p>'}
       </div>
       <div class="flex flex-col gap-gutter-sm">
@@ -315,12 +319,178 @@
       null,
       () => {
         $('#btn-muat-manual')?.addEventListener('click', () => formPerjalanan(null));
+        document.querySelectorAll('[data-lihat]').forEach((b) =>
+          b.addEventListener('click', () => lihatDetail(jalan.find((t) => t.ID === b.dataset.lihat)))
+        );
+        $('#btn-bagi-semua')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          try {
+            const files = await Promise.all(jalan.map(async (t) => fileGambar(gambarPerjalanan(t), namaFile(t))));
+            await bagikanFile(files, `Posisi armada LTS (${jalan.length} truk)`);
+          } finally { btn.disabled = false; }
+        });
         document.querySelectorAll('[data-edit]').forEach((b) =>
           b.addEventListener('click', () => formPerjalanan(jalan.find((t) => t.ID === b.dataset.edit)))
         );
         document.querySelectorAll('[data-out]').forEach((b) =>
           b.addEventListener('click', () => formBongkarManual(jalan.find((t) => t.ID === b.dataset.out)))
         );
+      }
+    );
+  }
+
+  /* ---------- Detail perjalanan + bagikan JPEG (info ke kantor tujuan) ---------- */
+  const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  function tglPanjang(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(v || ''));
+    if (!m) return String(v || '-');
+    const h = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
+    return `${HARI[h]}, ${m[3]} ${BULAN[+m[2] - 1]} ${m[1]} · ${m[4]}:${m[5]} WIB`;
+  }
+  const sekarangWIB = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+  const namaFile = (t) => `LTS-${String(t.Plat || 'truk').replace(/\s+/g, '')}-${String(t.CheckIn).slice(0, 10)}.jpg`;
+
+  /** Gambar kartu perjalanan ke canvas (tanpa Rupiah). */
+  function gambarPerjalanan(t) {
+    const W = 1080, P = 64, LB = W - P * 2;
+    const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    const c = document.createElement('canvas');
+    const g = c.getContext('2d');
+    const bungkus = (teks, font, lebar) => {
+      g.font = font;
+      const kata = String(teks).split(/\s+/), baris = [];
+      let b = '';
+      kata.forEach((k) => {
+        const coba = b ? b + ' ' + k : k;
+        if (g.measureText(coba).width > lebar && b) { baris.push(b); b = k; } else b = coba;
+      });
+      if (b) baris.push(b);
+      return baris;
+    };
+    // Susun konten dulu (agar tinggi canvas pas), lalu gambar
+    const baris = [
+      ['Supir', t.Nama || '-'],
+      // Mobil sewa: tampilkan HP supir agar kantor tujuan bisa menghubungi
+      // Nama vendor tidak pernah ikut di gambar (gambar dibagikan ke luar)
+      ...(t.Kepemilikan === 'Sewa' ? [['Kendaraan', 'Mobil sewa']] : []),
+      ...(t.Kepemilikan === 'Sewa' && t.SupirHP ? [['HP supir', String(t.SupirHP).replace(/^62/, '0')]] : []),
+      ['Tanggal muat', tglPanjang(t.CheckIn)],
+      ['Lokasi muat', t.LokasiMuat || '-'],
+      ['Jenis muatan', 'Muatan ' + (t.JenisMuatan || '-') + (t.PJNama ? '  ·  PJ ' + t.PJNama : '')],
+      ...(t.Tonase ? [['Total tonase', ton(t.Tonase)]] : []),
+      ...(t.PerlengkapanKurang ? [['Perlengkapan kurang', t.PerlengkapanKurang]] : []),
+    ];
+    const tujuan = t.JenisMuatan === 'Kantor' && t.NominalTerisi ? t.tujuan || [] : [];
+    const FL = `500 30px ${FONT}`, FV = `600 38px ${FONT}`, FC = `500 34px ${FONT}`;
+    const isi = baris.map(([l, v]) => ({ l, v: bungkus(v, FV, LB) }));
+    const cat = t.Catatan ? bungkus(t.Catatan, FC, LB - 48) : [];
+    let H = 250 + 40;
+    isi.forEach((x) => (H += 40 + x.v.length * 50 + 18));
+    if (tujuan.length) H += 30 + 50 + tujuan.length * 64 + 30 + 40;
+    if (cat.length) H += 30 + 60 + cat.length * 46 + 30;
+    H += 110;
+    c.width = W; c.height = H;
+
+    // Latar + header
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#004E9F'; g.fillRect(0, 0, W, 250);
+    g.fillStyle = '#FFFFFF';
+    g.font = `600 30px ${FONT}`; g.fillText('PT. LINTASINDO TRUCKING SOLUTION · INFO MUATAN', P, 72);
+    g.font = `800 96px ui-monospace, "Roboto Mono", Menlo, monospace`; g.fillText(t.Plat || '-', P, 180);
+    g.font = `600 30px ${FONT}`; g.fillStyle = '#BFE3FF';
+    g.fillText('Sedang jalan ' + lamaJalan(t.CheckIn), P, 228);
+
+    let y = 250 + 40;
+    isi.forEach((x) => {
+      g.fillStyle = '#5A6070'; g.font = FL; g.fillText(x.l.toUpperCase(), P, y + 28); y += 40;
+      g.fillStyle = x.l === 'Perlengkapan kurang' ? '#BA1A1A' : '#191C20'; g.font = FV;
+      x.v.forEach((b) => { y += 50; g.fillText(b, P, y - 10); });
+      y += 18;
+    });
+
+    if (tujuan.length) {
+      y += 30;
+      g.fillStyle = '#5A6070'; g.font = FL; g.fillText('PERSENTASE TUJUAN', P, y + 28); y += 50;
+      tujuan.forEach((x) => {
+        const w = warnaTujuan(x.nama);
+        g.fillStyle = w; g.beginPath(); g.arc(P + 14, y + 26, 14, 0, Math.PI * 2); g.fill();
+        g.font = `800 42px ${FONT}`; g.fillText(singkatTujuan(x.nama), P + 44, y + 42);
+        g.fillStyle = '#191C20'; g.font = `500 38px ${FONT}`;
+        g.fillText(`${x.nama} · ${x.posisi}`, P + 170, y + 42);
+        g.font = `800 46px ${FONT}`; g.textAlign = 'right'; g.fillText(x.persen + '%', W - P, y + 44); g.textAlign = 'left';
+        y += 64;
+      });
+      y += 10;
+      let bx = P;
+      g.save(); g.beginPath(); g.roundRect ? g.roundRect(P, y, LB, 22, 11) : g.rect(P, y, LB, 22); g.clip();
+      g.fillStyle = '#E6E8F0'; g.fillRect(P, y, LB, 22);
+      tujuan.forEach((x) => { const lw = (LB * x.persen) / 100; g.fillStyle = warnaTujuan(x.nama); g.fillRect(bx, y, lw, 22); bx += lw; });
+      g.restore();
+      y += 22 + 40;
+    }
+
+    if (cat.length) {
+      y += 10;
+      const tinggi = 60 + cat.length * 46 + 20;
+      g.fillStyle = '#FFE9C7'; g.beginPath(); g.roundRect ? g.roundRect(P, y, LB, tinggi, 20) : g.rect(P, y, LB, tinggi); g.fill();
+      g.fillStyle = '#E65100'; g.fillRect(P, y, 10, tinggi);
+      g.fillStyle = '#7A3E00'; g.font = `800 32px ${FONT}`; g.fillText('⚠ PENANGANAN KHUSUS', P + 32, y + 48);
+      g.fillStyle = '#191C20'; g.font = FC;
+      cat.forEach((b, i) => g.fillText(b, P + 32, y + 100 + i * 46));
+      y += tinggi + 20;
+    }
+
+    g.fillStyle = '#E6E8F0'; g.fillRect(0, H - 80, W, 80);
+    g.fillStyle = '#5A6070'; g.font = `500 26px ${FONT}`;
+    g.fillText(`Dibuat ${sekarangWIB()} WIB · LTS Driver`, P, H - 30);
+    return c;
+  }
+  const fileGambar = (canvas, nama) =>
+    new Promise((ok) => canvas.toBlob((b) => ok(new File([b], nama, { type: 'image/jpeg' })), 'image/jpeg', 0.92));
+
+  async function bagikanFile(files, judul) {
+    try {
+      if (navigator.canShare && navigator.canShare({ files })) {
+        await navigator.share({ files, title: judul, text: judul });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; // dibatalkan pengguna
+    }
+    // Cadangan: unduh file satu per satu (misalnya di laptop)
+    files.forEach((f, i) => setTimeout(() => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(f); a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, i * 400));
+    pesan(files.length > 1 ? `${files.length} gambar diunduh.` : 'Gambar diunduh.');
+  }
+
+  function lihatDetail(t) {
+    if (!t) return;
+    const canvas = gambarPerjalanan(t);
+    const url = canvas.toDataURL('image/jpeg', 0.92);
+    bukaSheet(
+      'Detail ' + (t.Plat || ''),
+      `<img src="${url}" alt="Detail perjalanan ${esc(t.Plat)}" class="w-full rounded-lg border border-light-outline-variant">
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button type="button" id="btn-bagi" class="inline-flex items-center justify-center gap-gutter-xs min-h-11 rounded-full bg-light-primary-container text-light-on-primary font-headline text-label-md"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">share</span>Bagikan JPEG</button>
+        <button type="button" id="btn-unduh" class="inline-flex items-center justify-center gap-gutter-xs min-h-11 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-md"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>Unduh</button>
+      </div>
+      <button type="button" id="btn-kembali-armada" class="inline-flex items-center justify-center gap-gutter-xs min-h-10 font-headline text-label-md text-light-primary"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Kembali ke Posisi Armada</button>
+      <p class="font-body text-label-sm text-light-on-surface-variant">Gambar tidak memuat nominal Rupiah. Bisa dikirim lewat WhatsApp ke kantor tujuan.</p>`,
+      null,
+      () => {
+        $('#btn-bagi').addEventListener('click', async () => bagikanFile([await fileGambar(canvas, namaFile(t))], `Info muatan ${t.Plat}`));
+        $('#btn-unduh').addEventListener('click', () => {
+          const a = document.createElement('a');
+          a.href = url; a.download = namaFile(t);
+          document.body.appendChild(a); a.click(); a.remove();
+        });
+        $('#btn-kembali-armada').addEventListener('click', lihatArmada);
       }
     );
   }
@@ -523,7 +693,7 @@
             <span class="flex-1 min-w-0">
               <span class="block font-mono text-title-md">${esc(k.Plat)}</span>
               <span class="block font-body text-label-sm text-light-on-surface-variant truncate">${esc(k.Jenis || '-')} · ${supir.length ? 'Supir: ' + esc(supir.join(', ')) : 'Belum ada supir'}</span>
-              ${k.Kepemilikan === 'Sewa' ? `<span class="inline-flex mt-0.5 px-gutter-sm py-0.5 rounded-full font-body text-label-sm bg-warning-container text-on-warning-container">SEWA · ${esc(k.Vendor || '-')}${k.SewaSampai ? ' · s/d ' + esc(k.SewaSampai) : ''}</span>` : ''}
+              ${k.Kepemilikan === 'Sewa' ? `<span class="inline-flex mt-0.5 px-gutter-sm py-0.5 rounded-full font-body text-label-sm bg-warning-container text-on-warning-container">SEWA${k.Vendor ? ' · ' + esc(k.Vendor) : ''}${k.SewaSampai ? ' · s/d ' + esc(k.SewaSampai) : ''}</span>` : ''}
             </span>
             ${badge(k.Status)}
           </span>
