@@ -6,9 +6,9 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <script src="js/config.js?v=24" defer></script>
-  <script src="js/app.js?v=24" defer></script>
-  <script src="js/admin.js?v=24" defer></script>
+  <script src="js/config.js?v=25" defer></script>
+  <script src="js/app.js?v=25" defer></script>
+  <script src="js/admin.js?v=25" defer></script>
   <title>Dashboard Admin — Lintasindo</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
@@ -243,7 +243,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <!-- LAPORAN -->
         <section id="tab-laporan" hidden class="flex flex-col gap-gutter-lg">
-          <h2 class="font-headline text-title-lg">Laporan 3 Bulan Terakhir</h2>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-headline text-title-lg">Laporan 3 Bulan Terakhir</h2>
+            <button type="button" id="btn-riwayat" hidden class="inline-flex items-center gap-gutter-xs px-gutter-md min-h-10 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span>Riwayat</button>
+          </div>
           <div id="lap-nominal" class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex flex-col gap-gutter-sm"></div>
           <div id="lap-bulan" class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex flex-col gap-gutter-md"></div>
           <div class="grid gap-gutter-md sm:grid-cols-2">

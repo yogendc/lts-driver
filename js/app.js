@@ -1,6 +1,6 @@
 /* Lintasindo Driver PWA — logika aplikasi supir.
    URL backend diisi di js/config.js (window.API_URL). */
-const APP_VERSI = 'v24';
+const APP_VERSI = 'v25';
 const LOGO_KEY = 'ld-logo';
 const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
@@ -303,12 +303,13 @@ async function initBeranda() {
         <h2 class="font-headline text-title-lg">Muat dari ${esc(t.LokasiMuat)}</h2>
         <p class="font-body text-body-md text-light-on-surface-variant">Muatan ${esc(t.JenisMuatan || '-')} · ${rupiah(t.Ongkos)}${t.PJNama ? ' · PJ: ' + esc(t.PJNama) : ''}</p>
         ${t.JenisMuatan === 'Kantor' ? (t.PersenTerisi ? (() => {
-          const w = (n) => { const k = String(n || '').trim().toLowerCase(); return k === 'banjarmasin' ? '#D32F2F' : k === 'balikpapan' ? '#1565C0' : '#727784'; };
-          const sk = (n) => ({ banjarmasin: 'BJM', balikpapan: 'BPN' })[String(n || '').trim().toLowerCase()] || String(n || '-').slice(0, 3).toUpperCase();
+          const w = (n) => ({ banjarmasin: '#D32F2F', balikpapan: '#1565C0', surabaya: '#2E7D32' })[String(n || '').trim().toLowerCase()] || '#727784';
+          const sk = (n) => ({ banjarmasin: 'BJM', balikpapan: 'BPN', surabaya: 'SBY' })[String(n || '').trim().toLowerCase()] || String(n || '-').slice(0, 3).toUpperCase();
+          const list = t.tujuan || [];
           return `<div class="flex flex-col gap-0.5">
-            <div class="flex justify-between font-body text-label-md tabular-nums"><span><b style="color:${w(t.Tujuan1)}">${esc(sk(t.Tujuan1))}</b> ${t.Persen1}% (${esc(t.Posisi1)})</span><span><b style="color:${w(t.Tujuan2)}">${esc(sk(t.Tujuan2))}</b> ${t.Persen2}% (${esc(t.Posisi2)})</span></div>
-            <div class="h-2 rounded-full bg-light-surface-container overflow-hidden flex"><div class="h-full" style="width:${t.Persen1}%;background:${w(t.Tujuan1)}"></div><div class="h-full" style="width:${t.Persen2}%;background:${w(t.Tujuan2)}"></div></div>
-          </div>`;
+            <div class="flex flex-wrap justify-between gap-x-gutter-sm font-body text-label-md tabular-nums">${list.map((x) => `<span><b style="color:${w(x.nama)}">${esc(sk(x.nama))}</b> ${x.persen}% (${esc(x.posisi)})</span>`).join('')}</div>
+            <div class="h-2 rounded-full bg-light-surface-container overflow-hidden flex">${list.map((x) => `<div class="h-full" style="width:${x.persen}%;background:${w(x.nama)}"></div>`).join('')}</div>
+          </div>${t.Catatan ? `<div class="rounded-md bg-warning-container/70 px-gutter-sm py-gutter-xs font-body text-label-md"><b>Penanganan khusus:</b> ${esc(t.Catatan)}</div>` : ''}`;
         })() : '<p class="font-body text-label-sm text-light-on-surface-variant">Persentase muatan belum diisi kantor.</p>') : ''}
         ${t.Tonase ? `<p class="font-body text-label-md">Total tonase: <b>${t.Tonase >= 1000 ? (t.Tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' ton' : ribuan(t.Tonase) + ' kg'}</b></p>` : ''}
         <p class="font-body text-label-sm text-light-on-surface-variant">Lakukan check-out saat tiba di lokasi bongkar.</p>`;
