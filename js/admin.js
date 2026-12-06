@@ -95,7 +95,7 @@
     // [ikon, label, nilai, warna, aksi saat diketuk]
     const kartu = [
       ['route', 'Sedang Jalan', r.berjalan, 'text-light-primary-container', 'jalan'],
-      ['calendar_month', 'Trip Bulan Ini', r.tripBulanIni, 'text-light-primary-container', 'laporan'],
+      ['calendar_month', 'Trip Bulan Ini', r.tripBulanIni, 'text-light-primary-container', 'peringkat'],
       ['local_shipping', 'Mobil Jalan Bulan Ini', r.mobilJalanBulanIni, 'text-success', 'laporan'],
       ...(SUPER ? [['payments', 'Ongkos Bulan Ini', rupiah(r.ongkosBulanIni), 'text-success', 'laporan']] : []),
       ['handshake', 'Muatan Luar Bulan Ini', r.muatanLuarBulanIni, 'text-warning', 'laporan'],
@@ -121,6 +121,7 @@
       el.addEventListener('click', () => {
         const a = el.dataset.kartu;
         if (a === 'jalan') return lihatArmada();
+        if (a === 'peringkat') return lihatPeringkat();
         if (a === 'menunggu') {
           filterSupir = 'Menunggu';
           renderSupir();
@@ -147,7 +148,7 @@
     }
     p.forEach((x) => baris.push(
  `<div class="${KARTU} !p-gutter-sm flex items-center gap-gutter-sm">
-        <span class="material-symbols-outlined text-[22px] ${x.level === 'ganti' ? 'text-light-error' : 'text-warning'}" aria-hidden="true">${x.jenis === 'oli' ? 'oil_barrel' : x.jenis === 'dokumen' ? 'description' : x.jenis === 'sim' ? 'id_card' : 'tire_repair'}</span>
+        <span class="material-symbols-outlined text-[22px] ${x.level === 'ganti' ? 'text-light-error' : 'text-warning'}" aria-hidden="true">${x.jenis === 'oli' ? 'oil_barrel' : x.jenis === 'dokumen' ? 'description' : x.jenis === 'sim' ? 'id_card' : x.jenis === 'sewa' ? 'car_rental' : 'tire_repair'}</span>
         <span class="flex-1 min-w-0"><span class="block font-mono text-label-md">${esc(x.plat)}</span><span class="block font-body text-label-sm text-light-on-surface-variant">${esc(x.pesan)}</span></span>
         ${badge(x.level, labelKondisi[x.level])}
       </div>`
@@ -189,6 +190,37 @@
       : '<p class="font-body text-body-md text-light-on-surface-variant">Tidak ada perjalanan yang sedang berjalan.</p>';
   }
 
+  /* ---------- Peringkat trip bulan ini (semua supir, mobil sewa atas nama vendor) ---------- */
+  function barisPeringkat(arr) {
+    const maks = Math.max(1, ...arr.map((x) => x.jumlah));
+    return arr
+      .map(
+        (x, i) => `
+      <div class="flex flex-col gap-0.5">
+        <div class="flex justify-between gap-gutter-sm font-body text-body-md">
+          <span class="truncate"><b class="tabular-nums">${i + 1}.</b> ${esc(x.nama)}${x.sewa ? ' <span class="inline-flex px-gutter-xs rounded-full bg-warning-container text-on-warning-container text-label-sm">sewa</span>' : ''}</span>
+          <b class="tabular-nums shrink-0">${x.jumlah} trip</b>
+        </div>
+        <div class="h-1.5 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full ${x.sewa ? 'bg-warning' : 'bg-light-primary-container'}" style="width:${Math.round((x.jumlah / maks) * 100)}%"></div></div>
+      </div>`
+      )
+      .join('');
+  }
+
+  function lihatPeringkat() {
+    const arr = data.peringkatBulanIni || [];
+    const bulan = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+    bukaSheet(
+      'Trip ' + bulan,
+      `
+      <p class="font-body text-label-sm text-light-on-surface-variant">Semua trip bulan ini (sedang jalan dan selesai). Mobil sewa dicatat atas nama vendor.</p>
+      <div class="flex justify-between font-headline text-title-md"><span>Total</span><span class="tabular-nums">${data.ringkasan.tripBulanIni} trip</span></div>
+      <div class="flex flex-col gap-gutter-sm">${barisPeringkat(arr) || '<p class="font-body text-body-md text-light-on-surface-variant">Belum ada trip bulan ini.</p>'}</div>
+    `,
+      null
+    );
+  }
+
   /* ---------- Posisi armada: sedang jalan / di pool ---------- */
   function lamaJalan(checkIn) {
     const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(String(checkIn));
@@ -228,7 +260,8 @@
           <span class="font-mono text-title-md">${esc(t.Plat)}</span>
           ${badge('Aktif', 'Jalan ' + lamaJalan(t.CheckIn))}
         </div>
-        <span class="font-body text-body-md"><b>${esc(t.Nama)}</b></span>
+        <span class="font-body text-body-md"><b>${esc(t.Nama)}</b>${t.IDSupir === 'MANUAL' ? ' <span class="text-light-on-surface-variant text-label-sm">(tanpa akun)</span>' : ''}${t.SupirHP ? ` · <a class="text-light-primary underline text-label-sm" href="https://wa.me/${esc(t.SupirHP)}" target="_blank" rel="noopener">+${esc(t.SupirHP)}</a>` : ''}</span>
+        ${t.Kepemilikan === 'Sewa' ? `<span class="self-start inline-flex px-gutter-sm py-0.5 rounded-full font-body text-label-sm bg-warning-container text-on-warning-container">SEWA · ${esc(t.Vendor || '-')}</span>` : ''}
         <span class="font-body text-label-sm text-light-on-surface-variant">Check-in muat ${esc(String(t.CheckIn).slice(0, 16))} WIB · ${esc(t.LokasiMuat)}</span>
         <span class="font-body text-label-sm">Muatan ${esc(t.JenisMuatan || '-')}${t.PJNama ? ' · PJ ' + esc(t.PJNama) : ''}</span>
         ${t.JenisMuatan === 'Kantor' ? (t.NominalTerisi
@@ -251,7 +284,7 @@
       .map(
         (k) => `
       <div class="rounded-lg bg-light-surface-container-low p-gutter-sm flex items-center justify-between gap-gutter-sm">
-        <span class="min-w-0"><span class="block font-mono text-label-md">${esc(k.Plat)}</span><span class="block font-body text-label-sm text-light-on-surface-variant truncate">${esc(k.Jenis || '-')} · ${ribuan(k.KmTerakhir)} km</span></span>
+        <span class="min-w-0"><span class="block font-mono text-label-md">${esc(k.Plat)}</span><span class="block font-body text-label-sm text-light-on-surface-variant truncate">${esc(k.Jenis || '-')} · ${k.Kepemilikan === 'Sewa' ? 'SEWA ' + esc(k.Vendor || '') : ribuan(k.KmTerakhir) + ' km'}</span></span>
         ${badge('Nonaktif', 'Tidak jalan')}
       </div>`
       )
@@ -327,17 +360,34 @@
     const opsiSupir = [['', '— Pilih supir —']]
       .concat(daftarSupir.map((s) => [s.ID, s.Nama + (supirSibuk.includes(s.ID) ? ' (masih jalan)' : '') + (s.PlatAktif ? ' · ' + s.PlatAktif : '')]))
       .concat([['__lain', '+ Supir lain (ketik nama)']]);
-    const opsiTruk = [['', '— Pilih kendaraan —']].concat(
-      data.kendaraan.filter((k) => (k.Status !== 'Nonaktif' && !platSibuk.includes(k.Plat)) || k.Plat === t.Plat).map((k) => [k.Plat, `${k.Plat}${k.Jenis ? ' · ' + k.Jenis : ''}`])
-    );
+    const opsiTruk = [['', '— Pilih kendaraan —']]
+      .concat(
+        data.kendaraan
+          .filter((k) => (k.Status !== 'Nonaktif' && !platSibuk.includes(k.Plat)) || k.Plat === t.Plat)
+          .map((k) => [k.Plat, `${k.Plat}${k.Jenis ? ' · ' + k.Jenis : ''}${k.Kepemilikan === 'Sewa' ? ' · SEWA ' + (k.Vendor || '') : ''}`])
+      )
+      .concat(baru ? [['__sewa', '+ Kendaraan sewa baru (ketik nopol)']] : []);
     let foto = '';
     bukaSheet(
       baru ? 'Catat Muat Manual' : 'Edit Perjalanan · ' + t.Plat,
       `
       ${baru ? '<p class="font-body text-label-sm text-light-on-surface-variant">Untuk supir yang belum memakai aplikasi. Tidak ada GPS, jadi jarak tidak dihitung.</p>' : ''}
       ${field('Supir', pilih('IDSupir', opsiSupir, idAwal))}
-      <div id="blok-nama-lain" ${idAwal === '__lain' ? '' : 'hidden'}>${field('Nama supir', `<input name="NamaSupir" class="${kelasInput}" value="${idAwal === '__lain' ? esc(t.Nama) : ''}" placeholder="Nama supir">`)}</div>
+      <div id="blok-nama-lain" ${idAwal === '__lain' ? '' : 'hidden'} class="flex flex-col gap-gutter-sm rounded-lg bg-light-surface-container-low p-gutter-sm">
+        <span class="font-body text-label-sm text-light-on-surface-variant">Supir tanpa akun, misalnya supir dari vendor mobil sewa.</span>
+        ${field('Nama supir', `<input name="NamaSupir" class="${kelasInput}" value="${idAwal === '__lain' ? esc(t.Nama) : ''}" placeholder="Nama supir">`)}
+        ${field('HP supir (opsional)', `<input name="HPSupir" type="tel" class="${kelasInput}" value="${t.SupirHP ? '0' + esc(String(t.SupirHP).replace(/^62/, '')) : ''}" placeholder="0812...">`)}
+      </div>
       ${field('Kendaraan (nopol)', pilih('plat', opsiTruk, t.Plat || ''), 'Terisi otomatis dari kendaraan supir, bisa diganti. Kendaraan yang sedang jalan tidak ditampilkan.')}
+      <div id="blok-sewa" hidden class="flex flex-col gap-gutter-sm rounded-lg bg-light-surface-container-low p-gutter-sm">
+        <span class="font-body text-label-sm text-light-on-surface-variant">Kendaraan sewa langsung terdaftar di menu Kendaraan dengan tanda SEWA.</span>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          ${field('Nopol', `<input name="platSewa" class="${kelasInput} font-mono uppercase" placeholder="B 1234 XYZ">`)}
+          ${field('Jenis', `<input name="jenisSewa" class="${kelasInput}" placeholder="Tronton">`)}
+        </div>
+        ${field('Vendor / pemilik', `<input name="vendorSewa" class="${kelasInput}" placeholder="CV Sumber Jaya">`)}
+        ${field('Sewa sampai (opsional)', `<input name="sewaSampai" type="date" class="${kelasInput}">`)}
+      </div>
       ${fieldWaktu('Tanggal muat', 'Jam muat', t.CheckIn)}
       ${field('Lokasi muat / rute', `<input name="lokasi" class="${kelasInput}" value="${esc(t.LokasiMuat || '')}" placeholder="Gudang Jakarta">`)}
       ${field('Jenis muatan', pilih('jenisMuatan', [['Kantor', 'Muatan Kantor'], ['Luar', 'Muatan Luar']], t.JenisMuatan))}
@@ -355,6 +405,8 @@
       (v) => {
         if (v.IDSupir === '__lain') v.IDSupir = '';
         else v.NamaSupir = '';
+        if (v.plat === '__sewa') v.plat = '';
+        else v.platSewa = '';
         const isi = { ...v, waktu: gabungWaktu(v), ongkos: angka(v.ongkos), km: angka(v.km), tonase: angka(v.tonase) };
         return baru ? api('tripManual', { data: { ...isi, tipe: 'muat', foto } }) : api('editTrip', { data: { ...isi, ID: t.ID } });
       },
@@ -368,6 +420,7 @@
           const s = data.supir.find((x) => x.ID === selSupir.value);
           if (s && s.PlatAktif && [...selTruk.options].some((o) => o.value === s.PlatAktif)) selTruk.value = s.PlatAktif;
         });
+        selTruk.addEventListener('change', () => ($('#blok-sewa').hidden = selTruk.value !== '__sewa'));
         f.querySelector('[name=jenisMuatan]').addEventListener('change', (e) => ($('#blok-pj-manual').hidden = e.target.value !== 'Luar'));
         if (baru) pasangFoto('foto-muat-manual', (x) => (foto = x));
       }
@@ -459,10 +512,11 @@
             <span class="flex-1 min-w-0">
               <span class="block font-mono text-title-md">${esc(k.Plat)}</span>
               <span class="block font-body text-label-sm text-light-on-surface-variant truncate">${esc(k.Jenis || '-')} · ${supir.length ? 'Supir: ' + esc(supir.join(', ')) : 'Belum ada supir'}</span>
+              ${k.Kepemilikan === 'Sewa' ? `<span class="inline-flex mt-0.5 px-gutter-sm py-0.5 rounded-full font-body text-label-sm bg-warning-container text-on-warning-container">SEWA · ${esc(k.Vendor || '-')}${k.SewaSampai ? ' · s/d ' + esc(k.SewaSampai) : ''}</span>` : ''}
             </span>
             ${badge(k.Status)}
           </span>
-          <span class="flex flex-wrap gap-gutter-xs">
+${k.Kepemilikan === 'Sewa' ? '' : `          <span class="flex flex-wrap gap-gutter-xs">
             <span class="inline-flex px-gutter-sm py-0.5 rounded-full font-body text-label-sm bg-light-surface-container-low tabular-nums">${ribuan(k.KmTerakhir)} km</span>
             ${badge(k.oli.status, 'Oli: ' + labelKondisi[k.oli.status])}
             ${badge(banBermasalah ? 'pantau' : 'aman', `Ban: ${k.ban.length}${banBermasalah ? ' (' + banBermasalah + ' perlu cek)' : ''}`)}
@@ -470,7 +524,7 @@
           </span>
           <span class="flex flex-wrap gap-gutter-xs">
             ${(k.dokumen || []).map((d) => badge(d.status, `${d.nama}: ${teksDokumen(d)}`)).join('')}
-          </span>
+          </span>`}
         </button>`;
           })
           .join('')
@@ -628,6 +682,11 @@
         ${field('Status', pilih('Status', [['Aktif', 'Aktif'], ['Nonaktif', 'Nonaktif']], k.Status))}
       </div>
       ${field('Jenis kendaraan', `<input name="Jenis" class="${kelasInput}" value="${esc(k.Jenis)}" placeholder="Tronton Wingbox">`)}
+      ${field('Kepemilikan', pilih('Kepemilikan', [['Milik sendiri', 'Milik sendiri'], ['Sewa', 'Sewa (dari vendor)']], k.Kepemilikan || 'Milik sendiri'))}
+      <div id="blok-sewa-k" ${k.Kepemilikan === 'Sewa' ? '' : 'hidden'} class="flex flex-col gap-gutter-sm rounded-lg bg-warning-container/60 p-gutter-sm">
+        ${field('Vendor / pemilik', `<input name="Vendor" class="${kelasInput}" value="${esc(k.Vendor || '')}" placeholder="CV Sumber Jaya">`)}
+        ${field('Sewa sampai (opsional)', `<input name="SewaSampai" type="date" class="${kelasInput}" value="${esc(k.SewaSampai || '')}">`, 'Peringatan muncul 7 hari sebelum masa sewa habis. Oli, ban, dan surat kendaraan sewa tidak dipantau.')}
+      </div>
 
       <div class="flex flex-col gap-gutter-sm rounded-lg border border-light-outline-variant p-gutter-sm">
         <span class="font-headline text-title-md">Masa berlaku surat</span>
@@ -665,6 +724,8 @@
     `,
       (v) => api('simpanKendaraan', { data: { ...v, ID: k.ID || '' } }),
       () => {
+        const selMilik = $('#sheet-form').querySelector('[name=Kepemilikan]');
+        selMilik.addEventListener('change', () => ($('#blok-sewa-k').hidden = selMilik.value !== 'Sewa'));
         $('#btn-ganti-oli')?.addEventListener('click', async () => {
           const masukan = prompt(`KM saat ganti oli untuk ${k.Plat}:`, ribuan(k.KmTerakhir));
           if (masukan === null) return;
@@ -827,7 +888,7 @@
           .map(
             (b) => `
         <div class="flex flex-col gap-gutter-xs">
-          <div class="flex justify-between font-body text-label-md"><span>${esc(b.label)}</span><span class="tabular-nums">${b.trip} trip · ${b.mobilJalan} mobil · ±${ribuan(b.jarak || 0)} km</span></div>
+          <div class="flex justify-between font-body text-label-md"><span>${esc(b.label)}</span><span class="tabular-nums">${b.trip} trip${b.sewa ? ` (${b.sewa} sewa)` : ''} · ${b.mobilJalan} mobil · ±${ribuan(b.jarak || 0)} km</span></div>
           <div class="h-3 rounded-full bg-light-surface-container overflow-hidden flex">
             <div class="h-full bg-light-primary-container" style="width:${Math.round((b.kantor / maks) * 100)}%"></div>
             <div class="h-full bg-warning" style="width:${Math.round((b.luar / maks) * 100)}%"></div>
@@ -862,7 +923,7 @@
           ${belum ? `<span class="font-body text-label-sm text-warning">${belum} muatan kantor belum diisi nominal, belum termasuk dalam total.</span>` : ''}
         </div>`;
       $('#lap-rute').innerHTML = daftar(r.topRute, 'Belum ada trip selesai.');
-      $('#lap-supir').innerHTML = daftar(r.topSupir, 'Belum ada trip selesai.');
+      $('#lap-supir').innerHTML = barisPeringkat(r.topSupir || []) || '<li class="font-body text-body-md text-light-on-surface-variant">Belum ada trip.</li>';
       $('#lap-pj').innerHTML = daftar(r.topPJ, 'Belum ada muatan luar.');
     } catch {
       pesan('Tidak bisa terhubung ke server.', true);
@@ -957,10 +1018,13 @@
   $('#adm-nama').textContent = user.nama || 'Dashboard';
   $('#btn-keluar').addEventListener('click', keluar);
   // Tombol buku panduan sesuai jabatan
-  const btnPanduan = linkPanduan(user.role, '');
-  btnPanduan.className = 'inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-primary';
-  btnPanduan.setAttribute('aria-label', 'Buku panduan');
-  $('#btn-keluar').before(btnPanduan);
+  // Panduan Super Admin tidak dipublikasikan di aplikasi (ada di folder Doc pada zip)
+  if (!SUPER) {
+    const btnPanduan = linkPanduan(user.role, '');
+    btnPanduan.className = 'inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-primary';
+    btnPanduan.setAttribute('aria-label', 'Buku panduan');
+    $('#btn-keluar').before(btnPanduan);
+  }
   if (SUPER) {
     $('#btn-catat-manual').hidden = false;
     $('#btn-catat-manual').addEventListener('click', lihatArmada);

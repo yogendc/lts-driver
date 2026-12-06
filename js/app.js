@@ -1,6 +1,6 @@
 /* Lintasindo Driver PWA — logika aplikasi supir.
    URL backend diisi di js/config.js (window.API_URL). */
-const APP_VERSI = 'v22';
+const APP_VERSI = 'v24';
 const LOGO_KEY = 'ld-logo';
 const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
@@ -624,7 +624,7 @@ async function muatLogo() {
 }
 
 /* ---------- Buku panduan (PDF di folder panduan/, ikut diperbarui setiap update) ---------- */
-const PANDUAN = { supir: 'panduan/Panduan-Supir.pdf', kantor: 'panduan/Panduan-Admin.pdf', admin: 'panduan/Panduan-Super-Admin.pdf' };
+const PANDUAN = { supir: 'panduan/Panduan-Supir.pdf', kantor: 'panduan/Panduan-Admin.pdf' };
 function linkPanduan(role, teks) {
   const el = document.createElement('a');
   el.href = (PANDUAN[role] || PANDUAN.supir) + '?v=' + APP_VERSI;
