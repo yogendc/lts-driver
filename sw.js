@@ -1,5 +1,5 @@
 // Network-first: selalu ambil versi terbaru, pakai cache hanya saat offline.
-const CACHE = 'ld-v18';
+const CACHE = 'ld-v19';
 const SHELL = [
   './', 'index.html', 'daftar.html', 'beranda.html', 'checkin.html', 'admin.html',
   'js/app.js', 'js/admin.js', 'js/config.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png'

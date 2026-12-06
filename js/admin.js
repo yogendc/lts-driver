@@ -147,7 +147,7 @@
     }
     p.forEach((x) => baris.push(
  `<div class="${KARTU} !p-gutter-sm flex items-center gap-gutter-sm">
-        <span class="material-symbols-outlined text-[22px] ${x.level === 'ganti' ? 'text-light-error' : 'text-warning'}" aria-hidden="true">${x.jenis === 'oli' ? 'oil_barrel' : 'tire_repair'}</span>
+        <span class="material-symbols-outlined text-[22px] ${x.level === 'ganti' ? 'text-light-error' : 'text-warning'}" aria-hidden="true">${x.jenis === 'oli' ? 'oil_barrel' : x.jenis === 'dokumen' ? 'description' : 'tire_repair'}</span>
         <span class="flex-1 min-w-0"><span class="block font-mono text-label-md">${esc(x.plat)}</span><span class="block font-body text-label-sm text-light-on-surface-variant">${esc(x.pesan)}</span></span>
         ${badge(x.level, labelKondisi[x.level])}
       </div>`
@@ -368,7 +368,12 @@
       })
     );
 
-    const list = data.supir.filter((s) => filterSupir === 'Semua' || s.Status === filterSupir);
+    // Urut jabatan: Super Admin → Admin → Supir, lalu nama A–Z
+    const URUT_PERAN = { admin: 0, kantor: 1, supir: 2 };
+    const list = data.supir
+      .filter((s) => filterSupir === 'Semua' || s.Status === filterSupir)
+      .slice()
+      .sort((a, b) => (URUT_PERAN[a.Role] ?? 9) - (URUT_PERAN[b.Role] ?? 9) || String(a.Nama).localeCompare(String(b.Nama), 'id'));
     $('#list-supir').innerHTML = list.length
       ? list
           .map(
@@ -392,6 +397,15 @@
   }
 
   /* ---------- Kendaraan ---------- */
+  /** "s/d 12 Mar 2027" / "habis 3 hr lalu" / "belum diisi" */
+  function teksDokumen(d) {
+    if (!d.tgl) return 'belum diisi';
+    const tgl = new Date(d.tgl + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    if (d.sisaHari < 0) return `habis ${tgl}`;
+    if (d.sisaHari <= 30) return `${tgl} (${d.sisaHari} hr lagi)`;
+    return `s/d ${tgl}`;
+  }
+
   function renderKendaraan() {
     $('#list-kendaraan').innerHTML = data.kendaraan.length
       ? data.kendaraan
@@ -415,6 +429,9 @@
             ${badge(k.oli.status, 'Oli: ' + labelKondisi[k.oli.status])}
             ${badge(banBermasalah ? 'pantau' : 'aman', `Ban: ${k.ban.length}${banBermasalah ? ' (' + banBermasalah + ' perlu cek)' : ''}`)}
             <span class="inline-flex px-gutter-sm py-0.5 rounded-full font-body text-label-sm bg-light-surface-container-low">Perlengkapan: ${k.Perlengkapan.length}</span>
+          </span>
+          <span class="flex flex-wrap gap-gutter-xs">
+            ${(k.dokumen || []).map((d) => badge(d.status, `${d.nama}: ${teksDokumen(d)}`)).join('')}
           </span>
         </button>`;
           })
@@ -572,6 +589,14 @@
         ${field('Status', pilih('Status', [['Aktif', 'Aktif'], ['Nonaktif', 'Nonaktif']], k.Status))}
       </div>
       ${field('Jenis kendaraan', `<input name="Jenis" class="${kelasInput}" value="${esc(k.Jenis)}" placeholder="Tronton Wingbox">`)}
+
+      <div class="flex flex-col gap-gutter-sm rounded-lg border border-light-outline-variant p-gutter-sm">
+        <span class="font-headline text-title-md">Masa berlaku surat</span>
+        <span class="font-body text-label-sm text-light-on-surface-variant">Peringatan muncul 30 hari sebelum habis, juga lewat email harian.</span>
+        ${field('Pajak tahunan berlaku s/d', `<input name="TglPajak" type="date" class="${kelasInput}" value="${esc(k.TglPajak || '')}">`)}
+        ${field('STNK (5 tahunan) berlaku s/d', `<input name="TglSTNK" type="date" class="${kelasInput}" value="${esc(k.TglSTNK || '')}">`)}
+        ${field('KIR berlaku s/d', `<input name="TglKIR" type="date" class="${kelasInput}" value="${esc(k.TglKIR || '')}">`)}
+      </div>
 
       <div class="flex flex-col gap-gutter-sm rounded-lg border border-light-outline-variant p-gutter-sm">
         <span class="font-headline text-title-md">Oli &amp; KM</span>

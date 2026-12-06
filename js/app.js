@@ -1,6 +1,6 @@
 /* Lintasindo Driver PWA — logika aplikasi supir.
    URL backend diisi di js/config.js (window.API_URL). */
-const APP_VERSI = 'v18';
+const APP_VERSI = 'v19';
 const LOGO_KEY = 'ld-logo';
 const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
@@ -346,6 +346,12 @@ async function initBeranda() {
             <div class="h-2 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full rounded-full ${b.kondisi === 'ganti' ? 'bg-light-error' : b.kondisi === 'pantau' ? 'bg-warning' : 'bg-success'}" style="width:${Math.min(100, b.persen)}%"></div></div>
           </div>`
         )
+        .join('')}</article>`;
+    }
+    if ((k.dokumen || []).length) {
+      const fmt = (d) => (d.tgl ? new Date(d.tgl + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'belum diisi');
+      html += `<article class="${kartu} flex flex-col gap-gutter-xs"><p class="font-headline text-title-md">Surat Kendaraan</p>${k.dokumen
+        .map((d) => `<div class="flex justify-between gap-gutter-sm font-body text-body-md"><span>${esc(d.nama)}</span><span class="${warna[d.status]}">${!d.tgl ? '' : d.status === 'ganti' ? 'Habis ' : 's/d '}${fmt(d)}</span></div>`)
         .join('')}</article>`;
     }
     if (k.Perlengkapan.length) {
