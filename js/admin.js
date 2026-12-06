@@ -231,7 +231,7 @@
         <span class="font-body text-body-md"><b>${esc(t.Nama)}</b></span>
         <span class="font-body text-label-sm text-light-on-surface-variant">Check-in muat ${esc(String(t.CheckIn).slice(0, 16))} WIB · ${esc(t.LokasiMuat)}</span>
         <span class="font-body text-label-sm">Muatan ${esc(t.JenisMuatan || '-')}${t.PJNama ? ' · PJ ' + esc(t.PJNama) : ''}</span>
-        ${SUPER && t.JenisMuatan === 'Kantor' ? (t.NominalTerisi
+        ${t.JenisMuatan === 'Kantor' ? (t.NominalTerisi
           ? `<div class="flex flex-col gap-0.5">
               <div class="flex justify-between font-body text-label-md tabular-nums"><span><b style="color:${warnaTujuan(t.Tujuan1)}">${esc(singkatTujuan(t.Tujuan1))}</b> ${t.Persen1}% <span class="text-light-on-surface-variant">(${esc(t.Posisi1 || 'Depan')})</span></span><span><b style="color:${warnaTujuan(t.Tujuan2)}">${esc(singkatTujuan(t.Tujuan2))}</b> ${t.Persen2}% <span class="text-light-on-surface-variant">(${esc(t.Posisi2 || 'Belakang')})</span></span></div>
               <div class="h-2 rounded-full bg-light-surface-container overflow-hidden flex"><div class="h-full" style="width:${t.Persen1}%;background:${warnaTujuan(t.Tujuan1)}"></div><div class="h-full" style="width:${t.Persen2}%;background:${warnaTujuan(t.Tujuan2)}"></div></div>
@@ -746,8 +746,8 @@
           </span>
           <span class="font-body text-label-sm text-light-on-surface-variant">${esc(m.Nama)} · muat ${esc(String(m.CheckIn).slice(0, 16))} · ${esc(m.LokasiMuat)}${m.Status === 'berjalan' ? ' · sedang jalan' : ''}</span>
           ${m.terisi ? `<span class="grid grid-cols-2 gap-gutter-xs">
-            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(m.Tujuan1)}${SUPER ? ` (${esc(m.Posisi1)}) ${m.Persen1}%` : ''}${SUPER ? `<br><b class="tabular-nums">${rupiah(m.Rp1)}</b>` : ''}</span>
-            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(m.Tujuan2)}${SUPER ? ` (${esc(m.Posisi2)}) ${m.Persen2}%` : ''}${SUPER ? `<br><b class="tabular-nums">${rupiah(m.Rp2)}</b>` : ''}</span>
+            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(m.Tujuan1)}${m.terisi ? ` (${esc(m.Posisi1)}) ${m.Persen1}%` : ''}${SUPER ? `<br><b class="tabular-nums">${rupiah(m.Rp1)}</b>` : ''}</span>
+            <span class="rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-xs font-body text-label-sm">${esc(m.Tujuan2)}${m.terisi ? ` (${esc(m.Posisi2)}) ${m.Persen2}%` : ''}${SUPER ? `<br><b class="tabular-nums">${rupiah(m.Rp2)}</b>` : ''}</span>
           </span>
           <span class="font-body text-label-sm text-light-on-surface-variant">Diisi ${esc(m.NominalOleh)} · ${esc(m.NominalPada.slice(0, 16))}${SUPER ? '' : ' · hanya Super Admin yang bisa melihat & mengubah'}</span>` : ''}
         </button>`
@@ -781,7 +781,7 @@
         ${field('Total tonase (kg)', inputAngka('Tonase', m.Tonase || '', '25.000'))}
       </div>
       <div id="hasil-bagi" class="flex flex-col gap-gutter-xs rounded-lg bg-light-surface-container-low p-gutter-sm"></div>
-      ${SUPER ? '' : '<p class="font-body text-label-sm text-warning">Setelah disimpan, nominal hanya bisa dilihat dan diubah oleh Super Admin. Periksa sebelum menyimpan.</p>'}
+      ${SUPER ? '' : '<p class="font-body text-label-sm text-warning">Setelah disimpan, angka Rupiah hanya bisa dilihat dan diubah oleh Super Admin (persentase tetap terlihat). Periksa sebelum menyimpan.</p>'}
     `,
       (v) => api('simpanNominal', { data: { ID: m.ID, Tujuan1: v.Tujuan1, Tujuan2: v.Tujuan2, Posisi1: v.Posisi1, Nominal1: angka(v.Nominal1), Nominal2: angka(v.Nominal2), Tonase: angka(v.Tonase) } }),
       () => {
@@ -802,10 +802,6 @@
               <div class="flex justify-between font-body text-body-md tabular-nums"><span>${esc(nama)}</span><span><b>${p}%</b> · ${rupiah(rp)}</span></div>
               <div class="h-2 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full" style="width:${p}%;background:${warna}"></div></div>
             </div>`;
-          if (!SUPER) {
-            $('#hasil-bagi').innerHTML = `<div class="flex justify-between font-headline text-title-md tabular-nums"><span>Total yang diketik</span><span>${rupiah(t)}</span></div>`;
-            return;
-          }
           $('#hasil-bagi').innerHTML =
             bar(`${f.querySelector('[name=Tujuan1]').value} (${ps1.value})`, pa, a, warnaTujuan(f.querySelector('[name=Tujuan1]').value)) +
             bar(`${f.querySelector('[name=Tujuan2]').value} (${ps2.value})`, pb, b, warnaTujuan(f.querySelector('[name=Tujuan2]').value)) +

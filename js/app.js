@@ -1,6 +1,6 @@
 /* Lintasindo Driver PWA — logika aplikasi supir.
    URL backend diisi di js/config.js (window.API_URL). */
-const APP_VERSI = 'v20';
+const APP_VERSI = 'v22';
 const LOGO_KEY = 'ld-logo';
 const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
@@ -302,6 +302,15 @@ async function initBeranda() {
         </div>
         <h2 class="font-headline text-title-lg">Muat dari ${esc(t.LokasiMuat)}</h2>
         <p class="font-body text-body-md text-light-on-surface-variant">Muatan ${esc(t.JenisMuatan || '-')} · ${rupiah(t.Ongkos)}${t.PJNama ? ' · PJ: ' + esc(t.PJNama) : ''}</p>
+        ${t.JenisMuatan === 'Kantor' ? (t.PersenTerisi ? (() => {
+          const w = (n) => { const k = String(n || '').trim().toLowerCase(); return k === 'banjarmasin' ? '#D32F2F' : k === 'balikpapan' ? '#1565C0' : '#727784'; };
+          const sk = (n) => ({ banjarmasin: 'BJM', balikpapan: 'BPN' })[String(n || '').trim().toLowerCase()] || String(n || '-').slice(0, 3).toUpperCase();
+          return `<div class="flex flex-col gap-0.5">
+            <div class="flex justify-between font-body text-label-md tabular-nums"><span><b style="color:${w(t.Tujuan1)}">${esc(sk(t.Tujuan1))}</b> ${t.Persen1}% (${esc(t.Posisi1)})</span><span><b style="color:${w(t.Tujuan2)}">${esc(sk(t.Tujuan2))}</b> ${t.Persen2}% (${esc(t.Posisi2)})</span></div>
+            <div class="h-2 rounded-full bg-light-surface-container overflow-hidden flex"><div class="h-full" style="width:${t.Persen1}%;background:${w(t.Tujuan1)}"></div><div class="h-full" style="width:${t.Persen2}%;background:${w(t.Tujuan2)}"></div></div>
+          </div>`;
+        })() : '<p class="font-body text-label-sm text-light-on-surface-variant">Persentase muatan belum diisi kantor.</p>') : ''}
+        ${t.Tonase ? `<p class="font-body text-label-md">Total tonase: <b>${t.Tonase >= 1000 ? (t.Tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' ton' : ribuan(t.Tonase) + ' kg'}</b></p>` : ''}
         <p class="font-body text-label-sm text-light-on-surface-variant">Lakukan check-out saat tiba di lokasi bongkar.</p>`;
       nonaktif(muat, true);
       nonaktif(bongkar, false);
