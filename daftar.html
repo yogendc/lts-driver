@@ -6,8 +6,8 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <script src="js/config.js?v=19" defer></script>
-  <script src="js/app.js?v=19" defer></script>
+  <script src="js/config.js?v=20" defer></script>
+  <script src="js/app.js?v=20" defer></script>
   <title>Daftar Supir — Lintasindo Driver PWA</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
@@ -197,6 +197,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <span data-kosong="f-sim" class="flex flex-col items-center gap-gutter-xs text-light-on-surface-variant"><span class="material-symbols-outlined text-[32px]" aria-hidden="true">id_card</span><span class="font-body text-label-md">Ambil foto</span></span>
             </label>
           </div>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-md">SIM berlaku sampai</span>
+            <input id="d-tglsim" type="date" class="w-full min-h-12 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-lg">
+          </label>
           <div class="flex flex-col gap-gutter-xs">
             <span class="font-body text-label-md">Foto Selfie (wajah jelas)</span>
             <input id="f-selfie" type="file" accept="image/*" capture="user" class="sr-only">

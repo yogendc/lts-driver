@@ -1,6 +1,6 @@
 /* Lintasindo Driver PWA — logika aplikasi supir.
    URL backend diisi di js/config.js (window.API_URL). */
-const APP_VERSI = 'v19';
+const APP_VERSI = 'v20';
 const LOGO_KEY = 'ld-logo';
 const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
@@ -218,13 +218,14 @@ function initDaftar() {
     if (!/^\d{6}$/.test(pin)) return tampil('PIN harus 6 digit angka.', true);
     if (pin !== $('#d-pin2').value.trim()) return tampil('Ulangi PIN tidak sama.', true);
     if (!foto['f-ktp'] || !foto['f-sim'] || !foto['f-selfie']) return tampil('Foto KTP, SIM, dan selfie wajib diambil.', true);
+    if (!$('#d-tglsim').value) return tampil('Isi tanggal SIM berlaku sampai.', true);
     if (!$('#d-setuju').checked) return tampil('Centang persetujuan penggunaan data.', true);
 
     const btn = $('#d-kirim');
     setBusy(btn, true);
     tampil('Mengirim pendaftaran... (bisa sampai 30 detik)');
     try {
-      const r = await api('daftar', { nama, phone, pin, ktp: foto['f-ktp'], sim: foto['f-sim'], selfie: foto['f-selfie'] });
+      const r = await api('daftar', { nama, phone, pin, ktp: foto['f-ktp'], sim: foto['f-sim'], selfie: foto['f-selfie'], tglSIM: $('#d-tglsim').value });
       if (!r.ok) return tampil(r.message || 'Pendaftaran gagal.', true);
       $('#form-daftar').innerHTML = `
         <article class="rounded-xl bg-light-surface-container-lowest p-gutter-lg shadow-sm border border-light-outline-variant/40 flex flex-col items-center gap-gutter-md text-center">
@@ -317,8 +318,17 @@ async function initBeranda() {
 
     // Kondisi armada
     const wadah = $('#kondisi-armada');
+    const sim = info.sim;
+    const kartuSim = sim
+      ? `<article class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex justify-between items-center gap-gutter-sm">
+          <span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[22px] text-light-primary-container" aria-hidden="true">id_card</span><span class="font-headline text-title-md">SIM Anda</span></span>
+          <span class="font-body text-body-md ${sim.status === 'ganti' ? 'text-light-error' : sim.status === 'pantau' ? 'text-warning' : sim.status === 'aman' ? 'text-success' : 'text-light-on-surface-variant'}">${
+            !sim.tgl ? 'Belum diisi admin' : (sim.status === 'ganti' ? 'Habis ' : 's/d ') + new Date(sim.tgl + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + (sim.status === 'pantau' ? ` (${sim.sisaHari} hr lagi)` : '')
+          }</span>
+        </article>`
+      : '';
     if (!k) {
-      wadah.innerHTML = '<p class="font-body text-body-md text-light-on-surface-variant">Data kendaraan belum diisi admin.</p>';
+      wadah.innerHTML = kartuSim + '<p class="font-body text-body-md text-light-on-surface-variant">Data kendaraan belum diisi admin.</p>';
       return;
     }
     const warna = { ganti: 'text-light-error', pantau: 'text-warning', aman: 'text-success', belum: 'text-light-on-surface-variant' };
@@ -357,7 +367,7 @@ async function initBeranda() {
     if (k.Perlengkapan.length) {
       html += `<article class="${kartu} flex flex-col gap-gutter-xs"><p class="font-headline text-title-md">Perlengkapan Wajib</p><p class="font-body text-body-md text-light-on-surface-variant">${k.Perlengkapan.map(esc).join(' · ')}</p></article>`;
     }
-    wadah.innerHTML = html;
+    wadah.innerHTML = kartuSim + html;
   };
 
   const cache = bacaJSON(INFO_KEY, null);
@@ -604,6 +614,18 @@ async function muatLogo() {
   } catch {}
 }
 
+/* ---------- Buku panduan (PDF di folder panduan/, ikut diperbarui setiap update) ---------- */
+const PANDUAN = { supir: 'panduan/Panduan-Supir.pdf', kantor: 'panduan/Panduan-Admin.pdf', admin: 'panduan/Panduan-Super-Admin.pdf' };
+function linkPanduan(role, teks) {
+  const el = document.createElement('a');
+  el.href = (PANDUAN[role] || PANDUAN.supir) + '?v=' + APP_VERSI;
+  el.target = '_blank';
+  el.rel = 'noopener';
+  el.className = 'inline-flex items-center justify-center gap-gutter-xs min-h-11 px-gutter-md rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-headline text-label-md';
+  el.innerHTML = `<span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>${teks}`;
+  return el;
+}
+
 /* ---------- Footer kredit ---------- */
 function pasangFooter() {
   if (document.getElementById('ld-footer')) return;
@@ -628,6 +650,15 @@ function mulai() {
     else label.closest('p')?.remove();
   }
   pasangFooter();
+  // Tautan panduan sesuai halaman / peran
+  const userNow = bacaJSON(USER_KEY, {}) || {};
+  const tempat = document.querySelector('main > div') || document.querySelector('main');
+  if (tempat && (page === 'login' || page === 'beranda' || page === 'daftar')) {
+    const wrap = document.createElement('div');
+    wrap.className = 'flex flex-wrap justify-center gap-gutter-xs';
+    wrap.appendChild(linkPanduan(page === 'beranda' ? userNow.role || 'supir' : 'supir', page === 'login' ? 'Cara pasang &amp; buku panduan' : 'Buku panduan'));
+    document.getElementById('ld-footer')?.before(wrap);
+  }
 
   const publik = page === 'login' || page === 'daftar';
   if (!publik && !localStorage.getItem(TOKEN_KEY)) return location.replace('index.html');

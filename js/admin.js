@@ -147,7 +147,7 @@
     }
     p.forEach((x) => baris.push(
  `<div class="${KARTU} !p-gutter-sm flex items-center gap-gutter-sm">
-        <span class="material-symbols-outlined text-[22px] ${x.level === 'ganti' ? 'text-light-error' : 'text-warning'}" aria-hidden="true">${x.jenis === 'oli' ? 'oil_barrel' : x.jenis === 'dokumen' ? 'description' : 'tire_repair'}</span>
+        <span class="material-symbols-outlined text-[22px] ${x.level === 'ganti' ? 'text-light-error' : 'text-warning'}" aria-hidden="true">${x.jenis === 'oli' ? 'oil_barrel' : x.jenis === 'dokumen' ? 'description' : x.jenis === 'sim' ? 'id_card' : 'tire_repair'}</span>
         <span class="flex-1 min-w-0"><span class="block font-mono text-label-md">${esc(x.plat)}</span><span class="block font-body text-label-sm text-light-on-surface-variant">${esc(x.pesan)}</span></span>
         ${badge(x.level, labelKondisi[x.level])}
       </div>`
@@ -200,6 +200,15 @@
     return hari ? `${hari} hari ${jam} jam` : jam ? `${jam} jam ${mnt} mnt` : `${mnt} mnt`;
   }
 
+  /** Warna tetap per kota: Banjarmasin merah, Balikpapan biru */
+  function warnaTujuan(nama) {
+    const k = String(nama || '').trim().toLowerCase();
+    if (k === 'banjarmasin' || k === 'bjm') return '#D32F2F';
+    if (k === 'balikpapan' || k === 'bpn') return '#1565C0';
+    return '#727784';
+  }
+  const ton = (kg) => (kg >= 1000 ? (kg / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' ton' : ribuan(kg) + ' kg');
+
   /** Singkatan kota tujuan: Banjarmasin → BJM, Balikpapan → BPN */
   function singkatTujuan(nama) {
     const kamus = { banjarmasin: 'BJM', balikpapan: 'BPN', samarinda: 'SRI', surabaya: 'SUB', jakarta: 'JKT', makassar: 'MKS', pontianak: 'PNK', palangkaraya: 'PKY' };
@@ -220,17 +229,21 @@
           ${badge('Aktif', 'Jalan ' + lamaJalan(t.CheckIn))}
         </div>
         <span class="font-body text-body-md"><b>${esc(t.Nama)}</b></span>
-        <span class="font-body text-label-sm text-light-on-surface-variant">Check-in muat ${esc(String(t.CheckIn).slice(0, 16))} · ${esc(t.LokasiMuat)}</span>
+        <span class="font-body text-label-sm text-light-on-surface-variant">Check-in muat ${esc(String(t.CheckIn).slice(0, 16))} WIB · ${esc(t.LokasiMuat)}</span>
         <span class="font-body text-label-sm">Muatan ${esc(t.JenisMuatan || '-')}${t.PJNama ? ' · PJ ' + esc(t.PJNama) : ''}</span>
         ${SUPER && t.JenisMuatan === 'Kantor' ? (t.NominalTerisi
           ? `<div class="flex flex-col gap-0.5">
-              <div class="flex justify-between font-body text-label-md tabular-nums"><span><b>${esc(singkatTujuan(t.Tujuan1))}</b> ${t.Persen1}% <span class="text-light-on-surface-variant">(${esc(t.Posisi1 || 'Depan')})</span></span><span><b>${esc(singkatTujuan(t.Tujuan2))}</b> ${t.Persen2}% <span class="text-light-on-surface-variant">(${esc(t.Posisi2 || 'Belakang')})</span></span></div>
-              <div class="h-2 rounded-full bg-light-surface-container overflow-hidden flex"><div class="h-full bg-light-primary-container" style="width:${t.Persen1}%"></div><div class="h-full bg-brand-mint" style="width:${t.Persen2}%"></div></div>
+              <div class="flex justify-between font-body text-label-md tabular-nums"><span><b style="color:${warnaTujuan(t.Tujuan1)}">${esc(singkatTujuan(t.Tujuan1))}</b> ${t.Persen1}% <span class="text-light-on-surface-variant">(${esc(t.Posisi1 || 'Depan')})</span></span><span><b style="color:${warnaTujuan(t.Tujuan2)}">${esc(singkatTujuan(t.Tujuan2))}</b> ${t.Persen2}% <span class="text-light-on-surface-variant">(${esc(t.Posisi2 || 'Belakang')})</span></span></div>
+              <div class="h-2 rounded-full bg-light-surface-container overflow-hidden flex"><div class="h-full" style="width:${t.Persen1}%;background:${warnaTujuan(t.Tujuan1)}"></div><div class="h-full" style="width:${t.Persen2}%;background:${warnaTujuan(t.Tujuan2)}"></div></div>
             </div>`
           : '<span class="font-body text-label-sm text-warning">Persentase BJM / BPN belum diisi (menu Nominal)</span>') : ''}
+        ${t.Tonase ? `<span class="font-body text-label-md">Total tonase: <b class="tabular-nums">${ton(t.Tonase)}</b></span>` : ''}
         ${t.PerlengkapanKurang ? `<span class="font-body text-label-sm text-light-error">Perlengkapan kurang: ${esc(t.PerlengkapanKurang)}</span>` : ''}
         ${t.Input ? `<span class="font-body text-label-sm text-light-on-surface-variant">✎ ${esc(t.Input)}</span>` : ''}
-        ${SUPER ? `<button type="button" data-out="${esc(t.ID)}" class="mt-gutter-xs inline-flex items-center justify-center gap-gutter-xs min-h-10 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">inventory_2</span>Check-out manual</button>` : ''}
+        ${SUPER ? `<div class="grid grid-cols-2 gap-gutter-xs mt-gutter-xs">
+          <button type="button" data-edit="${esc(t.ID)}" class="inline-flex items-center justify-center gap-gutter-xs min-h-10 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>Edit</button>
+          <button type="button" data-out="${esc(t.ID)}" class="inline-flex items-center justify-center gap-gutter-xs min-h-10 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">inventory_2</span>Check-out</button>
+        </div>` : ''}
       </div>`
       )
       .join('');
@@ -258,7 +271,10 @@
     `,
       null,
       () => {
-        $('#btn-muat-manual')?.addEventListener('click', formMuatManual);
+        $('#btn-muat-manual')?.addEventListener('click', () => formPerjalanan(null));
+        document.querySelectorAll('[data-edit]').forEach((b) =>
+          b.addEventListener('click', () => formPerjalanan(jalan.find((t) => t.ID === b.dataset.edit)))
+        );
         document.querySelectorAll('[data-out]').forEach((b) =>
           b.addEventListener('click', () => formBongkarManual(jalan.find((t) => t.ID === b.dataset.out)))
         );
@@ -268,15 +284,20 @@
 
   /* ---------- Input manual oleh Super Admin (supir belum pakai aplikasi) ---------- */
   const sekarangLokal = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16); // WIB, yyyy-MM-ddTHH:mm
-  // Tanggal & jam dipisah agar jelas di HP; tanggal maksimal hari ini
-  const fieldWaktu = (labelTgl, labelJam) => {
+  // Tanggal + jam 24 jam WIB (jam & menit pakai pilihan agar tidak tampil AM/PM)
+  const fieldWaktu = (labelTgl, labelJam, awal) => {
     const n = sekarangLokal();
-    return `<div class="grid grid-cols-[1.4fr_1fr] gap-gutter-sm">
-      ${field(labelTgl, `<input name="tanggal" type="date" required max="${n.slice(0, 10)}" class="${kelasInput}" value="${n.slice(0, 10)}">`)}
-      ${field(labelJam, `<input name="jam" type="time" required class="${kelasInput}" value="${n.slice(11, 16)}">`)}
+    const v = String(awal || n).replace(' ', 'T');
+    const jamO = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+    const mntO = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+    const sel = (name, opsi, nilai) =>
+      `<select name="${name}" class="${kelasInput} !px-gutter-sm tabular-nums">${opsi.map((o) => `<option ${o === nilai ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+    return `<div class="grid grid-cols-[1.3fr_1fr] gap-gutter-sm items-end">
+      ${field(labelTgl, `<input name="tanggal" type="date" required max="${n.slice(0, 10)}" class="${kelasInput}" value="${v.slice(0, 10)}">`)}
+      ${field(labelJam + ' (WIB)', `<div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1">${sel('jj', jamO, v.slice(11, 13))}<b>:</b>${sel('mm', mntO, v.slice(14, 16))}</div>`)}
     </div>`;
   };
-  const gabungWaktu = (v) => `${v.tanggal}T${v.jam || '00:00'}`;
+  const gabungWaktu = (v) => `${v.tanggal}T${v.jj || '00'}:${v.mm || '00'}`;
   const inputFoto = (id) => `
     <input type="file" accept="image/*" capture="environment" id="${id}" class="sr-only">
     <label for="${id}" class="cursor-pointer h-24 rounded-md border-2 border-dashed border-light-outline-variant bg-light-surface-container-low flex items-center justify-center overflow-hidden">
@@ -294,44 +315,61 @@
     });
   };
 
-  function formMuatManual() {
-    const jalanPlat = (data.berjalan || []).map((t) => t.Plat);
-    const supirSibuk = (data.berjalan || []).map((t) => t.Nama);
+  /** Catat muat manual (t = null) atau edit perjalanan berjalan (t = data perjalanan) */
+  function formPerjalanan(t) {
+    const baru = !t;
+    t = t || { JenisMuatan: 'Kantor' };
+    const jalanLain = (data.berjalan || []).filter((x) => x.ID !== t.ID);
+    const platSibuk = jalanLain.map((x) => x.Plat);
+    const supirSibuk = jalanLain.map((x) => x.IDSupir);
+    const daftarSupir = data.supir.filter((s) => s.Role === 'supir' && (s.Status === 'Aktif' || s.ID === t.IDSupir));
+    const idAwal = t.IDSupir === 'MANUAL' ? '__lain' : t.IDSupir || '';
     const opsiSupir = [['', '— Pilih supir —']]
-      .concat(data.supir.filter((s) => s.Role === 'supir' && s.Status === 'Aktif').map((s) => [s.ID, s.Nama + (supirSibuk.includes(s.Nama) ? ' (masih jalan)' : '')]))
+      .concat(daftarSupir.map((s) => [s.ID, s.Nama + (supirSibuk.includes(s.ID) ? ' (masih jalan)' : '') + (s.PlatAktif ? ' · ' + s.PlatAktif : '')]))
       .concat([['__lain', '+ Supir lain (ketik nama)']]);
     const opsiTruk = [['', '— Pilih kendaraan —']].concat(
-      data.kendaraan.filter((k) => k.Status !== 'Nonaktif' && !jalanPlat.includes(k.Plat)).map((k) => [k.Plat, `${k.Plat}${k.Jenis ? ' · ' + k.Jenis : ''}`])
+      data.kendaraan.filter((k) => (k.Status !== 'Nonaktif' && !platSibuk.includes(k.Plat)) || k.Plat === t.Plat).map((k) => [k.Plat, `${k.Plat}${k.Jenis ? ' · ' + k.Jenis : ''}`])
     );
     let foto = '';
     bukaSheet(
-      'Catat Muat Manual',
+      baru ? 'Catat Muat Manual' : 'Edit Perjalanan · ' + t.Plat,
       `
-      <p class="font-body text-label-sm text-light-on-surface-variant">Untuk supir yang belum memakai aplikasi. Tidak ada GPS, jadi jarak tidak dihitung.</p>
-      ${field('Supir', pilih('IDSupir', opsiSupir, ''))}
-      <div id="blok-nama-lain" hidden>${field('Nama supir', `<input name="NamaSupir" class="${kelasInput}" placeholder="Nama supir">`)}</div>
-      ${field('Kendaraan', pilih('plat', opsiTruk, ''), 'Kendaraan yang sedang jalan tidak ditampilkan.')}
-      ${fieldWaktu('Tanggal muat', 'Jam muat')}
-      ${field('Lokasi muat / rute', `<input name="lokasi" class="${kelasInput}" placeholder="Gudang Jakarta">`)}
-      ${field('Jenis muatan', pilih('jenisMuatan', [['Kantor', 'Muatan Kantor'], ['Luar', 'Muatan Luar']], 'Kantor'))}
-      ${field('Ongkos / uang jalan (Rp)', inputAngka('ongkos', '', '2.500.000'))}
-      <div id="blok-pj-manual" hidden class="flex flex-col gap-gutter-sm rounded-lg bg-warning-container/60 p-gutter-sm">
-        ${field('Penanggung jawab muatan luar', `<input name="pjNama" class="${kelasInput}" placeholder="Nama PJ / pemilik barang">`)}
-        ${field('HP penanggung jawab', `<input name="pjHP" type="tel" class="${kelasInput}" placeholder="0812...">`)}
+      ${baru ? '<p class="font-body text-label-sm text-light-on-surface-variant">Untuk supir yang belum memakai aplikasi. Tidak ada GPS, jadi jarak tidak dihitung.</p>' : ''}
+      ${field('Supir', pilih('IDSupir', opsiSupir, idAwal))}
+      <div id="blok-nama-lain" ${idAwal === '__lain' ? '' : 'hidden'}>${field('Nama supir', `<input name="NamaSupir" class="${kelasInput}" value="${idAwal === '__lain' ? esc(t.Nama) : ''}" placeholder="Nama supir">`)}</div>
+      ${field('Kendaraan (nopol)', pilih('plat', opsiTruk, t.Plat || ''), 'Terisi otomatis dari kendaraan supir, bisa diganti. Kendaraan yang sedang jalan tidak ditampilkan.')}
+      ${fieldWaktu('Tanggal muat', 'Jam muat', t.CheckIn)}
+      ${field('Lokasi muat / rute', `<input name="lokasi" class="${kelasInput}" value="${esc(t.LokasiMuat || '')}" placeholder="Gudang Jakarta">`)}
+      ${field('Jenis muatan', pilih('jenisMuatan', [['Kantor', 'Muatan Kantor'], ['Luar', 'Muatan Luar']], t.JenisMuatan))}
+      ${field('Ongkos / uang jalan (Rp)', inputAngka('ongkos', t.Ongkos || '', '2.500.000'))}
+      <div id="blok-pj-manual" ${t.JenisMuatan === 'Luar' ? '' : 'hidden'} class="flex flex-col gap-gutter-sm rounded-lg bg-warning-container/60 p-gutter-sm">
+        ${field('Penanggung jawab muatan luar', `<input name="pjNama" class="${kelasInput}" value="${esc(t.PJNama || '')}" placeholder="Nama PJ / pemilik barang">`)}
+        ${field('HP penanggung jawab', `<input name="pjHP" type="tel" class="${kelasInput}" value="${t.PJHP ? '0' + esc(String(t.PJHP).replace(/^62/, '')) : ''}" placeholder="0812...">`)}
       </div>
-      ${field('KM odometer (opsional)', inputAngka('km', '', '152.340'))}
-      <div class="flex flex-col gap-gutter-xs"><span class="font-body text-label-md">Foto muat (opsional)</span>${inputFoto('foto-muat-manual')}</div>
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        ${field('KM odometer (opsional)', inputAngka('km', t.KmMuat || '', '152.340'))}
+        ${field('Total tonase (kg)', inputAngka('tonase', t.Tonase || '', '25.000'))}
+      </div>
+      ${baru ? `<div class="flex flex-col gap-gutter-xs"><span class="font-body text-label-md">Foto muat (opsional)</span>${inputFoto('foto-muat-manual')}</div>` : ''}
     `,
       (v) => {
         if (v.IDSupir === '__lain') v.IDSupir = '';
         else v.NamaSupir = '';
-        return api('tripManual', { data: { ...v, waktu: gabungWaktu(v), tipe: 'muat', ongkos: angka(v.ongkos), km: angka(v.km), foto } });
+        const isi = { ...v, waktu: gabungWaktu(v), ongkos: angka(v.ongkos), km: angka(v.km), tonase: angka(v.tonase) };
+        return baru ? api('tripManual', { data: { ...isi, tipe: 'muat', foto } }) : api('editTrip', { data: { ...isi, ID: t.ID } });
       },
       () => {
         const f = $('#sheet-form');
-        f.querySelector('[name=IDSupir]').addEventListener('change', (e) => ($('#blok-nama-lain').hidden = e.target.value !== '__lain'));
+        const selSupir = f.querySelector('[name=IDSupir]');
+        const selTruk = f.querySelector('[name=plat]');
+        selSupir.addEventListener('change', () => {
+          $('#blok-nama-lain').hidden = selSupir.value !== '__lain';
+          // Kendaraan mengikuti kendaraan yang terdaftar di akun supir (jika tersedia)
+          const s = data.supir.find((x) => x.ID === selSupir.value);
+          if (s && s.PlatAktif && [...selTruk.options].some((o) => o.value === s.PlatAktif)) selTruk.value = s.PlatAktif;
+        });
         f.querySelector('[name=jenisMuatan]').addEventListener('change', (e) => ($('#blok-pj-manual').hidden = e.target.value !== 'Luar'));
-        pasangFoto('foto-muat-manual', (x) => (foto = x));
+        if (baru) pasangFoto('foto-muat-manual', (x) => (foto = x));
       }
     );
   }
@@ -386,7 +424,7 @@
             <span class="block font-headline text-title-md truncate">${esc(s.Nama)}${s.Role !== 'supir' ? ' · ' + LABEL_PERAN[s.Role] : ''}</span>
             <span class="block font-body text-label-sm text-light-on-surface-variant truncate">+${esc(s.HP)}${s.PlatAktif ? ' · ' + esc(s.PlatAktif) : ''}${s.LinkKTP ? ' · berkas ✓' : ''}</span>
           </span>
-          ${badge(s.Status)}
+          <span class="flex flex-col items-end gap-0.5 shrink-0">${badge(s.Status)}${s.Role === 'supir' && s.sim ? badge(s.sim.status, 'SIM: ' + teksDokumen({ nama: 'SIM', tgl: s.sim.tgl, sisaHari: s.sim.sisaHari })) : ''}</span>
         </button>`
           )
           .join('')
@@ -538,6 +576,7 @@
       ${field('Nomor HP', `<input name="HP" autocomplete="off" type="tel" inputmode="tel" required class="${kelasInput}" value="${s.HP ? '0' + esc(String(s.HP).replace(/^62/, '')) : ''}" placeholder="0812 3456 7890">`)}
       ${field(baru ? 'PIN 6 digit' : 'PIN baru (opsional)', `<input name="PIN" autocomplete="new-password" inputmode="numeric" maxlength="6" ${baru ? 'required' : ''} class="${kelasInput} font-mono tracking-widest" placeholder="••••••">`, baru ? 'Berikan PIN ini ke supir.' : 'Isi hanya jika ingin mengganti/reset PIN.')}
       ${field('Kendaraan yang dibawa', pilih('PlatAktif', opsiPlat, s.PlatAktif))}
+      ${field('SIM berlaku s/d', `<input name="TglSIM" type="date" class="${kelasInput}" value="${esc(s.TglSIM || '')}">`, 'Peringatan muncul 30 hari sebelum SIM habis.')}
       <div class="grid grid-cols-2 gap-gutter-sm">
         ${field('Status', pilih('Status', [['Aktif', 'Aktif'], ['Menunggu', 'Menunggu'], ['Nonaktif', 'Nonaktif'], ['Ditolak', 'Ditolak']], s.Status))}
         ${field('Peran', pilih('Role', [['supir', 'Supir'], ['kantor', 'Admin'], ['admin', 'Super Admin']], s.Role))}
@@ -739,11 +778,12 @@
           ${field('Posisi', pilih('Posisi2', [['Depan', 'Depan'], ['Belakang', 'Belakang']], m.Posisi2 || 'Belakang'))}
         </div>
         ${field('Rp tujuan 2', inputAngka('Nominal2', isi2, '5.000.000'))}
+        ${field('Total tonase (kg)', inputAngka('Tonase', m.Tonase || '', '25.000'))}
       </div>
       <div id="hasil-bagi" class="flex flex-col gap-gutter-xs rounded-lg bg-light-surface-container-low p-gutter-sm"></div>
       ${SUPER ? '' : '<p class="font-body text-label-sm text-warning">Setelah disimpan, nominal hanya bisa dilihat dan diubah oleh Super Admin. Periksa sebelum menyimpan.</p>'}
     `,
-      (v) => api('simpanNominal', { data: { ID: m.ID, Tujuan1: v.Tujuan1, Tujuan2: v.Tujuan2, Posisi1: v.Posisi1, Nominal1: angka(v.Nominal1), Nominal2: angka(v.Nominal2) } }),
+      (v) => api('simpanNominal', { data: { ID: m.ID, Tujuan1: v.Tujuan1, Tujuan2: v.Tujuan2, Posisi1: v.Posisi1, Nominal1: angka(v.Nominal1), Nominal2: angka(v.Nominal2), Tonase: angka(v.Tonase) } }),
       () => {
         const f = $('#sheet-form');
         // Posisi selalu berpasangan: satu Depan, satu Belakang
@@ -760,15 +800,16 @@
           const bar = (nama, p, rp, warna) => `
             <div class="flex flex-col gap-0.5">
               <div class="flex justify-between font-body text-body-md tabular-nums"><span>${esc(nama)}</span><span><b>${p}%</b> · ${rupiah(rp)}</span></div>
-              <div class="h-2 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full ${warna}" style="width:${p}%"></div></div>
+              <div class="h-2 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full" style="width:${p}%;background:${warna}"></div></div>
             </div>`;
           if (!SUPER) {
             $('#hasil-bagi').innerHTML = `<div class="flex justify-between font-headline text-title-md tabular-nums"><span>Total yang diketik</span><span>${rupiah(t)}</span></div>`;
             return;
           }
           $('#hasil-bagi').innerHTML =
-            bar(`${f.querySelector('[name=Tujuan1]').value} (${ps1.value})`, pa, a, 'bg-light-primary-container') +
-            bar(`${f.querySelector('[name=Tujuan2]').value} (${ps2.value})`, pb, b, 'bg-brand-mint') +
+            bar(`${f.querySelector('[name=Tujuan1]').value} (${ps1.value})`, pa, a, warnaTujuan(f.querySelector('[name=Tujuan1]').value)) +
+            bar(`${f.querySelector('[name=Tujuan2]').value} (${ps2.value})`, pb, b, warnaTujuan(f.querySelector('[name=Tujuan2]').value)) +
+            (angka(f.querySelector('[name=Tonase]').value) ? `<div class="flex justify-between font-body text-body-md tabular-nums"><span>Total tonase</span><b>${ton(angka(f.querySelector('[name=Tonase]').value))}</b></div>` : '') +
             `<div class="flex justify-between font-headline text-title-md tabular-nums border-t border-light-outline-variant pt-gutter-xs"><span>Total</span><span>${rupiah(t)}</span></div>`;
         };
         f.querySelectorAll('input').forEach((el) => el.addEventListener('input', hitung));
@@ -919,6 +960,11 @@
   /* ---------- Mulai ---------- */
   $('#adm-nama').textContent = user.nama || 'Dashboard';
   $('#btn-keluar').addEventListener('click', keluar);
+  // Tombol buku panduan sesuai jabatan
+  const btnPanduan = linkPanduan(user.role, '');
+  btnPanduan.className = 'inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-primary';
+  btnPanduan.setAttribute('aria-label', 'Buku panduan');
+  $('#btn-keluar').before(btnPanduan);
   if (SUPER) {
     $('#btn-catat-manual').hidden = false;
     $('#btn-catat-manual').addEventListener('click', lihatArmada);
