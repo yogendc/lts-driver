@@ -243,8 +243,27 @@
   const KOTA_TUJUAN = ['Banjarmasin', 'Balikpapan', 'Surabaya'];
 
   /** Bar persentase tujuan (1–3 kota) + catatan penanganan khusus. Tanpa Rupiah. */
+  const urutPosisi = (list) =>
+    (list || []).map((x, i) => ({ ...x, i })).sort((a, b) => (a.posisi === 'Belakang' ? 0 : 1) - (b.posisi === 'Belakang' ? 0 : 1) || a.i - b.i);
+  // Baris catatan terstruktur: "BJM 120202 = Pecah belah"
+  const RE_CATATAN = /^([A-Za-z]{2,4})\s+(\S+)\s*=\s*(.+)$/;
+  const WARNA_KODE = { BJM: '#D32F2F', BPN: '#1565C0', SBY: '#2E7D32' };
+  function htmlCatatan(catatan) {
+    const baris = String(catatan || '').split('\n').map((x) => x.trim()).filter(Boolean);
+    if (!baris.length) return '';
+    const isi = baris
+      .map((b) => {
+        const m = RE_CATATAN.exec(b);
+        if (!m) return `<li>${esc(b)}</li>`;
+        const k = m[1].toUpperCase();
+        return `<li class="flex gap-gutter-xs"><b style="color:${WARNA_KODE[k] || '#414753'}" class="shrink-0 w-10">${esc(k)}</b><span class="font-mono shrink-0">${esc(m[2])}</span><span>= ${esc(m[3])}</span></li>`;
+      })
+      .join('');
+    return `<div class="rounded-md bg-warning-container/70 px-gutter-sm py-gutter-xs font-body text-label-md"><b>Penanganan khusus</b><ul class="flex flex-col gap-0.5 mt-0.5 tabular-nums">${isi}</ul></div>`;
+  }
   function blokTujuan(list, catatan) {
     if (!list || !list.length) return '';
+    list = urutPosisi(list);
     const label = list
       .map((x) => `<span class="whitespace-nowrap"><b style="color:${warnaTujuan(x.nama)}">${esc(singkatTujuan(x.nama))}</b> ${x.persen}% <span class="text-light-on-surface-variant">(${esc(x.posisi)})</span></span>`)
       .join('<span class="text-light-on-surface-variant">·</span>');
@@ -252,7 +271,8 @@
     return `<div class="flex flex-col gap-0.5">
         <div class="flex flex-wrap justify-between gap-x-gutter-sm font-body text-label-md tabular-nums">${label}</div>
         <div class="h-2 rounded-full bg-light-surface-container overflow-hidden flex">${bar}</div>
-      </div>${catatan ? `<div class="rounded-md bg-warning-container/70 px-gutter-sm py-gutter-xs font-body text-label-md"><b>Penanganan khusus:</b> ${esc(catatan)}</div>` : ''}`;
+        <div class="flex justify-between font-body text-[11px] text-light-on-surface-variant"><span>◀ Belakang</span><span>Depan ▶</span></div>
+      </div>${htmlCatatan(catatan)}`;
   }
   const ton = (kg) => (kg >= 1000 ? (kg / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' ton' : ribuan(kg) + ' kg');
 
@@ -382,13 +402,22 @@
       ...(t.Tonase ? [['Total tonase', ton(t.Tonase)]] : []),
       ...(t.PerlengkapanKurang ? [['Perlengkapan kurang', t.PerlengkapanKurang]] : []),
     ];
-    const tujuan = t.JenisMuatan === 'Kantor' && t.NominalTerisi ? t.tujuan || [] : [];
+    const tujuan = t.JenisMuatan === 'Kantor' && t.NominalTerisi ? urutPosisi(t.tujuan) : [];
     const FL = `500 30px ${FONT}`, FV = `600 38px ${FONT}`, FC = `500 34px ${FONT}`;
     const isi = baris.map(([l, v]) => ({ l, v: bungkus(v, FV, LB) }));
-    const cat = t.Catatan ? bungkus(t.Catatan, FC, LB - 48) : [];
+    // Catatan: baris terstruktur (kode berwarna) atau teks bebas
+    const KODE_W = 100, NO_W = 150;
+    const cat = [];
+    String(t.Catatan || '').split('\n').map((x) => x.trim()).filter(Boolean).forEach((b) => {
+      const m = RE_CATATAN.exec(b);
+      if (m) {
+        bungkus('= ' + m[3], FC, LB - 48 - KODE_W - NO_W).forEach((teks, i) =>
+          cat.push(i ? { teks, x: KODE_W + NO_W } : { kode: m[1].toUpperCase(), no: m[2], teks, x: KODE_W + NO_W }));
+      } else bungkus(b, FC, LB - 48).forEach((teks) => cat.push({ teks, x: 0 }));
+    });
     let H = 250 + 40;
     isi.forEach((x) => (H += 40 + x.v.length * 50 + 18));
-    if (tujuan.length) H += 30 + 50 + tujuan.length * 64 + 30 + 40;
+    if (tujuan.length) H += 30 + 50 + tujuan.length * 64 + 30 + 40 + 40;
     if (cat.length) H += 30 + 60 + cat.length * 46 + 30;
     H += 110;
     c.width = W; c.height = H;
@@ -428,7 +457,10 @@
       g.fillStyle = '#E6E8F0'; g.fillRect(P, y, LB, 22);
       tujuan.forEach((x) => { const lw = (LB * x.persen) / 100; g.fillStyle = warnaTujuan(x.nama); g.fillRect(bx, y, lw, 22); bx += lw; });
       g.restore();
-      y += 22 + 40;
+      y += 22 + 36;
+      g.fillStyle = '#5A6070'; g.font = `600 26px ${FONT}`;
+      g.fillText('◀ BELAKANG', P, y); g.textAlign = 'right'; g.fillText('DEPAN ▶', W - P, y); g.textAlign = 'left';
+      y += 44;
     }
 
     if (cat.length) {
@@ -437,8 +469,14 @@
       g.fillStyle = '#FFE9C7'; g.beginPath(); g.roundRect ? g.roundRect(P, y, LB, tinggi, 20) : g.rect(P, y, LB, tinggi); g.fill();
       g.fillStyle = '#E65100'; g.fillRect(P, y, 10, tinggi);
       g.fillStyle = '#7A3E00'; g.font = `800 32px ${FONT}`; g.fillText('⚠ PENANGANAN KHUSUS', P + 32, y + 48);
-      g.fillStyle = '#191C20'; g.font = FC;
-      cat.forEach((b, i) => g.fillText(b, P + 32, y + 100 + i * 46));
+      cat.forEach((b, i) => {
+        const by = y + 100 + i * 46;
+        if (b.kode) {
+          g.fillStyle = WARNA_KODE[b.kode] || '#414753'; g.font = `800 34px ${FONT}`; g.fillText(b.kode, P + 32, by);
+          g.fillStyle = '#191C20'; g.font = `600 34px ui-monospace, "Roboto Mono", Menlo, monospace`; g.fillText(b.no, P + 32 + KODE_W, by);
+        }
+        g.fillStyle = '#191C20'; g.font = FC; g.fillText(b.teks, P + 32 + b.x, by);
+      });
       y += tinggi + 20;
     }
 
@@ -1026,24 +1064,104 @@ ${k.Kepemilikan === 'Sewa' ? '' : `          <span class="flex flex-wrap gap-gut
         <span class="font-body text-label-sm text-light-on-surface-variant">Posisi bebas: beberapa tujuan boleh sama-sama Depan atau Belakang.</span>
         ${slot.map(barisSlot).join('')}
         ${field('Total tonase (kg)', inputAngka('Tonase', m.Tonase || '', '25.000'))}
-        ${field('Catatan penanganan khusus (opsional)', `<textarea name="Catatan" rows="2" class="${kelasInput} py-gutter-sm" placeholder="Contoh: barang pecah belah, jangan ditumpuk">${esc(m.Catatan || '')}</textarea>`, 'Tampil di bawah persentase, terlihat oleh supir.')}
+        <div class="flex flex-col gap-gutter-xs border-t border-light-outline-variant pt-gutter-sm">
+          <span class="font-headline text-label-md">Penanganan khusus (opsional)</span>
+          <span class="font-body text-label-sm text-light-on-surface-variant">Satu baris per barang: tujuan, nomor (12XXXX), keterangan. Ketuk draf untuk mengisi keterangan.</span>
+          <div id="cat-baris" class="flex flex-col gap-gutter-xs"></div>
+          <div id="cat-draf" class="flex flex-wrap gap-1"></div>
+          <button type="button" id="cat-tambah" class="self-start inline-flex items-center gap-1 px-gutter-sm min-h-9 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-sm"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Tambah baris</button>
+          ${field('Catatan lain', `<textarea name="CatatanLain" rows="2" class="${kelasInput} py-gutter-sm" placeholder="Contoh: jangan ditumpuk"></textarea>`)}
+          <input type="hidden" name="Catatan">
+        </div>
       </div>
       <div id="hasil-bagi" class="flex flex-col gap-gutter-xs rounded-lg bg-light-surface-container-low p-gutter-sm"></div>
       ${SUPER ? '' : '<p class="font-body text-label-sm text-warning">Setelah disimpan, angka Rupiah hanya bisa dilihat dan diubah oleh Super Admin (persentase tetap terlihat). Periksa sebelum menyimpan.</p>'}
       ${SUPER ? `<button type="button" id="btn-hapus-trip" class="inline-flex items-center justify-center gap-gutter-xs min-h-11 rounded-full border border-light-error text-light-error font-headline text-label-md"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>Hapus perjalanan ini</button>` : ''}
     `,
-      (v) =>
-        api('simpanNominal', {
+      (v) => {
+        // Ingat keterangan baru sebagai draf (di HP ini)
+        try {
+          const lama = JSON.parse(localStorage.getItem('ld-draf-catatan') || '[]');
+          const baru = [...document.querySelectorAll('#cat-baris [data-c=ket]')].map((x) => x.value.trim()).filter(Boolean);
+          localStorage.setItem('ld-draf-catatan', JSON.stringify([...new Set(baru.concat(lama))].slice(0, 7)));
+        } catch (e) {}
+        return api('simpanNominal', {
           data: {
             ID: m.ID, Catatan: v.Catatan, Tonase: angka(v.Tonase),
             Tujuan1: v.Tujuan1, Posisi1: v.Posisi1, Nominal1: angka(v.Nominal1),
             Tujuan2: v.Tujuan2, Posisi2: v.Posisi2, Nominal2: angka(v.Nominal2),
             Tujuan3: v.Tujuan3, Posisi3: v.Posisi3, Nominal3: v.Tujuan3 ? angka(v.Nominal3) : 0,
           },
-        }),
+        });
+      },
       () => {
         const f = $('#sheet-form');
         const nilai = (nm) => f.querySelector(`[name=${nm}]`).value;
+        // ---- Penanganan khusus terstruktur ----
+        const DRAF_BAWAAN = ['Pecah belah', 'Baby roller 3 ton', 'Jangan ditumpuk', 'Mudah rusak', 'Barang cair'];
+        let drafSimpan = [];
+        try { drafSimpan = JSON.parse(localStorage.getItem('ld-draf-catatan') || '[]'); } catch (e) {}
+        const daftarDraf = () => [...new Set(DRAF_BAWAAN.concat(drafSimpan))].slice(0, 12);
+        const kodeAktif = () =>
+          [1, 2, 3].filter((n) => n < 3 || nilai('Tujuan3')).map((n) => singkatTujuan(nilai('Tujuan' + n)));
+        const wadah = $('#cat-baris');
+        let fokusKet = null;
+        const barisCatatan = (kode = '', no = '12', ket = '') => {
+          const el = document.createElement('div');
+          el.className = 'grid grid-cols-[4.5rem_6.5rem_1fr_2.25rem] gap-1 items-center';
+          el.innerHTML = `<select data-c="kode" class="${kelasInput} !px-1 font-bold"></select>
+            <input data-c="no" inputmode="tel" autocomplete="off" class="${kelasInput} !px-2 font-mono" placeholder="12XXXX" value="${esc(no)}">
+            <input data-c="ket" autocomplete="off" class="${kelasInput} !px-2" placeholder="Keterangan" value="${esc(ket)}">
+            <button type="button" data-c="hapus" aria-label="Hapus baris" class="inline-flex items-center justify-center min-h-10 rounded-full text-light-error"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span></button>`;
+          isiKode(el.querySelector('[data-c=kode]'), kode);
+          el.querySelector('[data-c=hapus]').addEventListener('click', () => { el.remove(); susunCatatan(); hitung(); });
+          el.querySelector('[data-c=ket]').addEventListener('focus', (e) => (fokusKet = e.target));
+          el.querySelectorAll('input, select').forEach((x) => ['input', 'change'].forEach((ev) => x.addEventListener(ev, () => { susunCatatan(); hitung(); })));
+          wadah.appendChild(el);
+          return el;
+        };
+        function isiKode(sel, pilihan) {
+          const kode = kodeAktif();
+          const v = pilihan || sel.value || kode[0];
+          sel.innerHTML = [...new Set(kode.concat(v ? [v] : []))].map((k) => `<option ${k === v ? 'selected' : ''} style="color:${WARNA_KODE[k] || ''}">${esc(k)}</option>`).join('');
+          sel.style.color = WARNA_KODE[sel.value] || '';
+        }
+        function susunCatatan() {
+          const baris = [...wadah.children]
+            .map((el) => {
+              const sel = el.querySelector('[data-c=kode]');
+              sel.style.color = WARNA_KODE[sel.value] || '';
+              const no = el.querySelector('[data-c=no]').value.trim(), ket = el.querySelector('[data-c=ket]').value.trim();
+              return ket ? `${sel.value} ${no || '-'} = ${ket}` : '';
+            })
+            .filter(Boolean);
+          const lain = nilai('CatatanLain').trim();
+          f.querySelector('[name=Catatan]').value = baris.concat(lain ? lain.split('\n').map((x) => x.trim()).filter(Boolean) : []).join('\n');
+        }
+        // Muat catatan lama
+        const lainLama = [];
+        String(m.Catatan || '').split('\n').map((x) => x.trim()).filter(Boolean).forEach((b) => {
+          const r = RE_CATATAN.exec(b);
+          if (r) barisCatatan(r[1].toUpperCase(), r[2] === '-' ? '' : r[2], r[3]); else lainLama.push(b);
+        });
+        f.querySelector('[name=CatatanLain]').value = lainLama.join('\n');
+        $('#cat-tambah').addEventListener('click', () => barisCatatan().querySelector('[data-c=no]').focus());
+        $('#cat-draf').innerHTML = daftarDraf()
+          .map((d) => `<button type="button" data-draf="${esc(d)}" class="px-gutter-sm min-h-8 rounded-full bg-warning-container/70 font-body text-label-sm">${esc(d)}</button>`)
+          .join('');
+        $('#cat-draf').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-draf]');
+          if (!b) return;
+          // Isi kolom keterangan yang sedang dipilih / kosong pertama, atau buat baris baru
+          let ket = fokusKet && fokusKet.isConnected ? fokusKet : [...wadah.querySelectorAll('[data-c=ket]')].find((x) => !x.value.trim());
+          if (!ket) ket = barisCatatan().querySelector('[data-c=ket]');
+          ket.value = b.dataset.draf;
+          fokusKet = null;
+          susunCatatan(); hitung();
+        });
+        // Tujuan berubah → perbarui pilihan kode
+        f.querySelectorAll('[name^=Tujuan]').forEach((x) => x.addEventListener('change', () => { wadah.querySelectorAll('[data-c=kode]').forEach((sel) => isiKode(sel)); susunCatatan(); }));
+        susunCatatan();
         const hitung = () => {
           const list = [1, 2, 3]
             .filter((n) => n < 3 || nilai('Tujuan3'))
@@ -1062,9 +1180,9 @@ ${k.Kepemilikan === 'Sewa' ? '' : `          <span class="flex flex-wrap gap-gut
             `<div class="flex justify-between font-headline text-title-md tabular-nums border-t border-light-outline-variant pt-gutter-xs"><span>Total</span><span>${rupiah(t)}</span></div>` +
             (sama ? '<p class="font-body text-label-sm text-light-error">Tujuan tidak boleh sama.</p>' : '');
         };
-        f.querySelectorAll('input, select, textarea').forEach((el) => {
-          el.addEventListener('input', hitung);
-          el.addEventListener('change', hitung);
+        $('#sheet-isi').querySelectorAll('input, select, textarea').forEach((el) => {
+          el.addEventListener('input', () => { susunCatatan(); hitung(); });
+          el.addEventListener('change', () => { susunCatatan(); hitung(); });
         });
         hitung();
         $('#btn-hapus-trip')?.addEventListener('click', () => hapusPerjalanan(m));

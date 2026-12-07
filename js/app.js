@@ -1,6 +1,6 @@
 /* Lintasindo Driver PWA — logika aplikasi supir.
    URL backend diisi di js/config.js (window.API_URL). */
-const APP_VERSI = 'v27';
+const APP_VERSI = 'v28';
 const LOGO_KEY = 'ld-logo';
 const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
@@ -309,7 +309,12 @@ async function initBeranda() {
           return `<div class="flex flex-col gap-0.5">
             <div class="flex flex-wrap justify-between gap-x-gutter-sm font-body text-label-md tabular-nums">${list.map((x) => `<span><b style="color:${w(x.nama)}">${esc(sk(x.nama))}</b> ${x.persen}% (${esc(x.posisi)})</span>`).join('')}</div>
             <div class="h-2 rounded-full bg-light-surface-container overflow-hidden flex">${list.map((x) => `<div class="h-full" style="width:${x.persen}%;background:${w(x.nama)}"></div>`).join('')}</div>
-          </div>${t.Catatan ? `<div class="rounded-md bg-warning-container/70 px-gutter-sm py-gutter-xs font-body text-label-md"><b>Penanganan khusus:</b> ${esc(t.Catatan)}</div>` : ''}`;
+            <div class="flex justify-between font-body text-[11px] text-light-on-surface-variant"><span>◀ Belakang</span><span>Depan ▶</span></div>
+          </div>${t.Catatan ? `<div class="rounded-md bg-warning-container/70 px-gutter-sm py-gutter-xs font-body text-label-md"><b>Penanganan khusus</b><ul class="flex flex-col gap-0.5 mt-0.5">${String(t.Catatan).split('\n').map((b) => b.trim()).filter(Boolean).map((b) => {
+            const m = /^([A-Za-z]{2,4})\s+(\S+)\s*=\s*(.+)$/.exec(b);
+            const kw = { BJM: '#D32F2F', BPN: '#1565C0', SBY: '#2E7D32' };
+            return m ? `<li class="flex gap-gutter-xs"><b class="shrink-0 w-10" style="color:${kw[m[1].toUpperCase()] || '#414753'}">${esc(m[1].toUpperCase())}</b><span class="font-mono shrink-0">${esc(m[2])}</span><span>= ${esc(m[3])}</span></li>` : `<li>${esc(b)}</li>`;
+          }).join('')}</ul></div>` : ''}`;
         })() : '<p class="font-body text-label-sm text-light-on-surface-variant">Persentase muatan belum diisi kantor.</p>') : ''}
         ${t.Tonase ? `<p class="font-body text-label-md">Total tonase: <b>${t.Tonase >= 1000 ? (t.Tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' ton' : ribuan(t.Tonase) + ' kg'}</b></p>` : ''}
         <p class="font-body text-label-sm text-light-on-surface-variant">Lakukan check-out saat tiba di lokasi bongkar.</p>`;
