@@ -1,6 +1,6 @@
 /* Lintasindo Driver PWA — logika aplikasi supir.
    URL backend diisi di js/config.js (window.API_URL). */
-const APP_VERSI = 'v28';
+const APP_VERSI = 'v29';
 const LOGO_KEY = 'ld-logo';
 const API_URL = window.API_URL || 'ISI_URL_WEB_APP_GAS';
 const MOCK = API_URL === 'ISI_URL_WEB_APP_GAS';
@@ -302,7 +302,8 @@ async function initBeranda() {
         </div>
         <h2 class="font-headline text-title-lg">Muat dari ${esc(t.LokasiMuat)}</h2>
         <p class="font-body text-body-md text-light-on-surface-variant">Muatan ${esc(t.JenisMuatan || '-')} · ${rupiah(t.Ongkos)}${t.PJNama ? ' · PJ: ' + esc(t.PJNama) : ''}</p>
-        ${t.JenisMuatan === 'Kantor' ? (t.PersenTerisi ? (() => {
+        ${t.Asal === 'Surabaya' ? '<p class="font-body text-label-md text-success font-semibold">Muat dari Surabaya / Timur</p>' : ''}
+        ${t.JenisMuatan === 'Kantor' && t.Asal !== 'Surabaya' ? (t.PersenTerisi ? (() => {
           const w = (n) => ({ banjarmasin: '#D32F2F', balikpapan: '#1565C0', surabaya: '#2E7D32' })[String(n || '').trim().toLowerCase()] || '#727784';
           const sk = (n) => ({ banjarmasin: 'BJM', balikpapan: 'BPN', surabaya: 'SBY' })[String(n || '').trim().toLowerCase()] || String(n || '-').slice(0, 3).toUpperCase();
           const list = t.tujuan || [];
@@ -446,7 +447,16 @@ async function initTrip() {
       );
     });
   const showGps = (p) => ($('#gps').textContent = `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`);
-  getPos().then(showGps).catch((e) => ($('#gps').textContent = e.message));
+  let asalDisentuh = false;
+  document.querySelectorAll('input[name="asal"]').forEach((r) => r.addEventListener('change', () => (asalDisentuh = true)));
+  getPos()
+    .then((p) => {
+      showGps(p);
+      // Otomatis: posisi di timur (bujur > 110°) → Surabaya
+      const r = document.querySelector(`input[name="asal"][value="${p.lng > 110 ? 'Surabaya' : 'Jakarta'}"]`);
+      if (r && !asalDisentuh) r.checked = true;
+    })
+    .catch((e) => ($('#gps').textContent = e.message));
 
   // Jenis muatan, ongkos, penanggung jawab
   document.querySelectorAll('input[name="jenisMuatan"]').forEach((r) =>
@@ -534,6 +544,7 @@ async function initTrip() {
       const jenis = $('input[name="jenisMuatan"]:checked')?.value;
       if (!jenis) return showMsg('Pilih jenis muatan: Kantor atau Luar.', true);
       rec.jenisMuatan = jenis;
+      rec.asal = $('input[name="asal"]:checked')?.value || 'Jakarta';
       rec.ongkos = angka($('#ongkos').value);
       if (!rec.ongkos) return showMsg('Ongkos wajib diisi.', true);
       if (jenis === 'Luar') {

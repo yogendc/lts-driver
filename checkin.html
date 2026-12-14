@@ -6,8 +6,8 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <script src="js/config.js?v=28" defer></script>
-  <script src="js/app.js?v=28" defer></script>
+  <script src="js/config.js?v=29" defer></script>
+  <script src="js/app.js?v=29" defer></script>
   <title>Form Check-in &amp; Check-out — Lintasindo Driver PWA</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
@@ -237,7 +237,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </article>
 
           <article class="rounded-xl bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/40 flex flex-col gap-gutter-sm">
-            <span class="font-body text-label-md">Jenis Muatan</span>
+            <span class="font-body text-label-md">Muat dari</span>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <label class="cursor-pointer"><input type="radio" name="asal" value="Jakarta" class="peer sr-only" checked>
+                <span class="flex flex-col items-center gap-0.5 min-h-12 justify-center rounded-lg border border-light-outline-variant peer-checked:border-light-primary-container peer-checked:bg-light-primary-container peer-checked:text-light-on-primary font-headline text-label-lg"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">west</span>Jakarta</span></label>
+              <label class="cursor-pointer"><input type="radio" name="asal" value="Surabaya" class="peer sr-only">
+                <span class="flex flex-col items-center gap-0.5 min-h-12 justify-center rounded-lg border border-light-outline-variant peer-checked:border-success peer-checked:bg-success peer-checked:text-white font-headline text-label-lg"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">east</span>Surabaya / Timur</span></label>
+            </div>
+            <span class="font-body text-label-md mt-gutter-xs">Jenis Muatan</span>
             <div class="grid grid-cols-2 gap-gutter-sm">
               <label class="cursor-pointer"><input type="radio" name="jenisMuatan" value="Kantor" class="peer sr-only">
                 <span class="flex flex-col items-center gap-0.5 min-h-14 justify-center rounded-lg border border-light-outline-variant peer-checked:border-light-primary-container peer-checked:bg-light-primary-container peer-checked:text-light-on-primary font-headline text-label-lg"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">apartment</span>Muatan Kantor</span></label>

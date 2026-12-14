@@ -95,7 +95,8 @@
     // [ikon, label, nilai, warna, aksi saat diketuk]
     const kartu = [
       ['route', 'Sedang Jalan', r.berjalan, 'text-light-primary-container', 'jalan'],
-      ['calendar_month', 'Trip Bulan Ini', r.tripBulanIni, 'text-light-primary-container', 'peringkat'],
+      ['west', 'Trip dari Jakarta Bulan Ini', r.tripJakartaBulanIni ?? r.tripBulanIni, 'text-light-primary-container', 'peringkat'],
+      ['east', 'Trip dari Surabaya Bulan Ini', r.tripSurabayaBulanIni ?? 0, 'text-success', 'peringkat'],
       ['local_shipping', 'Mobil Jalan Bulan Ini', r.mobilJalanBulanIni, 'text-success', 'laporan'],
       ...(SUPER ? [['payments', 'Ongkos Bulan Ini', rupiah(r.ongkosBulanIni), 'text-success', 'laporan']] : []),
       ['handshake', 'Muatan Luar Bulan Ini', r.muatanLuarBulanIni, 'text-warning', 'laporan'],
@@ -201,6 +202,7 @@
           <span class="truncate"><b class="tabular-nums">${i + 1}.</b> ${esc(x.nama)}${x.sewa ? ' <span class="inline-flex px-gutter-xs rounded-full bg-warning-container text-on-warning-container text-label-sm">sewa</span>' : ''}</span>
           <b class="tabular-nums shrink-0">${x.jumlah} trip</b>
         </div>
+        <div class="flex gap-gutter-sm font-body text-label-sm tabular-nums"><span class="text-light-primary">Jakarta ${x.jkt ?? x.jumlah}</span><span class="text-success">Surabaya ${x.sby ?? 0}</span></div>
         <div class="h-1.5 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full ${x.sewa ? 'bg-warning' : 'bg-light-primary-container'}" style="width:${Math.round((x.jumlah / maks) * 100)}%"></div></div>
       </div>`
       )
@@ -214,7 +216,11 @@
       'Trip ' + bulan,
       `
       <p class="font-body text-label-sm text-light-on-surface-variant">Semua trip bulan ini (sedang jalan dan selesai). Mobil sewa dicatat atas nama vendor.</p>
-      <div class="flex justify-between font-headline text-title-md"><span>Total</span><span class="tabular-nums">${data.ringkasan.tripBulanIni} trip</span></div>
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <div class="rounded-lg bg-light-surface-container-low p-gutter-sm flex flex-col"><span class="font-body text-label-sm text-light-on-surface-variant">Dari Jakarta</span><b class="font-headline text-headline-lg tabular-nums text-light-primary">${data.ringkasan.tripJakartaBulanIni ?? data.ringkasan.tripBulanIni}</b></div>
+        <div class="rounded-lg bg-success-container/60 p-gutter-sm flex flex-col"><span class="font-body text-label-sm text-light-on-surface-variant">Dari Surabaya</span><b class="font-headline text-headline-lg tabular-nums text-success">${data.ringkasan.tripSurabayaBulanIni ?? 0}</b></div>
+      </div>
+      <div class="flex justify-between font-body text-label-md text-light-on-surface-variant"><span>Total semua</span><span class="tabular-nums">${data.ringkasan.tripBulanIni} trip</span></div>
       <div class="flex flex-col gap-gutter-sm">${barisPeringkat(arr) || '<p class="font-body text-body-md text-light-on-surface-variant">Belum ada trip bulan ini.</p>'}</div>
     `,
       null
@@ -290,16 +296,17 @@
     const kartuJalan = jalan
       .map(
         (t) => `
-      <div class="rounded-lg border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-xs">
+      <div class="rounded-lg border p-gutter-sm flex flex-col gap-gutter-xs ${t.Asal === 'Surabaya' ? 'border-success bg-success-container/50' : 'border-light-outline-variant'}">
         <div class="flex items-center justify-between gap-gutter-sm">
           <span class="font-mono text-title-md">${esc(t.Plat)}</span>
           ${badge('Aktif', 'Jalan ' + lamaJalan(t.CheckIn))}
         </div>
         <span class="font-body text-body-md"><b>${esc(t.Nama)}</b>${t.IDSupir === 'MANUAL' ? ' <span class="text-light-on-surface-variant text-label-sm">(tanpa akun)</span>' : ''}${t.SupirHP ? ` · <a class="text-light-primary underline text-label-sm" href="https://wa.me/${esc(t.SupirHP)}" target="_blank" rel="noopener">+${esc(t.SupirHP)}</a>` : ''}</span>
         ${t.Kepemilikan === 'Sewa' ? `<span class="self-start inline-flex px-gutter-sm py-0.5 rounded-full font-body text-label-sm bg-warning-container text-on-warning-container">SEWA${t.Vendor ? ' · ' + esc(t.Vendor) : ''}</span>` : ''}
+        ${t.Asal === 'Surabaya' ? '<span class="self-start inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full font-body text-label-sm bg-success text-white"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">east</span>Dari Surabaya / Timur</span>' : ''}
         <span class="font-body text-label-sm text-light-on-surface-variant">Check-in muat ${esc(String(t.CheckIn).slice(0, 16))} WIB · ${esc(t.LokasiMuat)}</span>
         <span class="font-body text-label-sm">Muatan ${esc(t.JenisMuatan || '-')}${t.PJNama ? ' · PJ ' + esc(t.PJNama) : ''}</span>
-        ${t.JenisMuatan === 'Kantor' ? (t.NominalTerisi ? blokTujuan(t.tujuan, t.Catatan) : '<span class="font-body text-label-sm text-warning">Persentase tujuan belum diisi (menu Nominal)</span>') : ''}
+        ${t.JenisMuatan === 'Kantor' && t.Asal !== 'Surabaya' ? (t.NominalTerisi ? blokTujuan(t.tujuan, t.Catatan) : '<span class="font-body text-label-sm text-warning">Persentase tujuan belum diisi (menu Nominal)</span>') : ''}
         ${t.Tonase ? `<span class="font-body text-label-md">Total tonase: <b class="tabular-nums">${ton(t.Tonase)}</b></span>` : ''}
         ${t.PerlengkapanKurang ? `<span class="font-body text-label-sm text-light-error">Perlengkapan kurang: ${esc(t.PerlengkapanKurang)}</span>` : ''}
         ${t.Input ? `<span class="font-body text-label-sm text-light-on-surface-variant">✎ ${esc(t.Input)}</span>` : ''}
@@ -397,6 +404,7 @@
       ...(t.Kepemilikan === 'Sewa' ? [['Kendaraan', 'Mobil sewa']] : []),
       ...(t.Kepemilikan === 'Sewa' && t.SupirHP ? [['HP supir', String(t.SupirHP).replace(/^62/, '0')]] : []),
       ['Tanggal muat', tglPanjang(t.CheckIn)],
+      ['Muat dari', t.Asal === 'Surabaya' ? 'Surabaya / Timur' : 'Jakarta'],
       ['Lokasi muat', t.LokasiMuat || '-'],
       ['Jenis muatan', 'Muatan ' + (t.JenisMuatan || '-') + (t.PJNama ? '  ·  PJ ' + t.PJNama : '')],
       ...(t.Tonase ? [['Total tonase', ton(t.Tonase)]] : []),
@@ -424,11 +432,11 @@
 
     // Latar + header
     g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#004E9F'; g.fillRect(0, 0, W, 250);
+    g.fillStyle = t.Asal === 'Surabaya' ? '#2E7D32' : '#004E9F'; g.fillRect(0, 0, W, 250);
     g.fillStyle = '#FFFFFF';
     g.font = `600 30px ${FONT}`; g.fillText('PT. LINTASINDO TRUCKING SOLUTION · INFO MUATAN', P, 72);
     g.font = `800 96px ui-monospace, "Roboto Mono", Menlo, monospace`; g.fillText(t.Plat || '-', P, 180);
-    g.font = `600 30px ${FONT}`; g.fillStyle = '#BFE3FF';
+    g.font = `600 30px ${FONT}`; g.fillStyle = t.Asal === 'Surabaya' ? '#C8E6C9' : '#BFE3FF';
     g.fillText('Sedang jalan ' + lamaJalan(t.CheckIn), P, 228);
 
     let y = 250 + 40;
@@ -608,6 +616,7 @@
       </div>
       ${fieldWaktu('Tanggal muat', 'Jam muat', t.CheckIn)}
       ${field('Lokasi muat / rute', `<input name="lokasi" class="${kelasInput}" value="${esc(t.LokasiMuat || '')}" placeholder="Gudang Jakarta">`)}
+      ${field('Muat dari', pilih('asal', [['Jakarta', 'Jakarta'], ['Surabaya', 'Surabaya / Timur (tanpa persentase)']], t.Asal || 'Jakarta'))}
       ${field('Jenis muatan', pilih('jenisMuatan', [['Kantor', 'Muatan Kantor'], ['Luar', 'Muatan Luar']], t.JenisMuatan))}
       ${field('Ongkos / uang jalan (Rp)', inputAngka('ongkos', t.Ongkos || '', '2.500.000'))}
       <div id="blok-pj-manual" ${t.JenisMuatan === 'Luar' ? '' : 'hidden'} class="flex flex-col gap-gutter-sm rounded-lg bg-warning-container/60 p-gutter-sm">
@@ -1250,6 +1259,7 @@ ${k.Kepemilikan === 'Sewa' ? '' : `          <span class="flex flex-wrap gap-gut
             (b) => `
         <div class="flex flex-col gap-gutter-xs">
           <div class="flex justify-between font-body text-label-md"><span>${esc(b.label)}</span><span class="tabular-nums">${b.trip} trip${b.sewa ? ` (${b.sewa} sewa)` : ''} · ${b.mobilJalan} mobil · ±${ribuan(b.jarak || 0)} km</span></div>
+          <div class="flex gap-gutter-sm font-body text-label-sm tabular-nums"><span class="text-light-primary">Dari Jakarta <b>${b.tripJkt ?? b.trip}</b></span><span class="text-success">Dari Surabaya <b>${b.tripSby ?? 0}</b></span></div>
           <div class="h-3 rounded-full bg-light-surface-container overflow-hidden flex">
             <div class="h-full bg-light-primary-container" style="width:${Math.round((b.kantor / maks) * 100)}%"></div>
             <div class="h-full bg-warning" style="width:${Math.round((b.luar / maks) * 100)}%"></div>
