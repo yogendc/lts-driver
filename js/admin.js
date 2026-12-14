@@ -80,6 +80,11 @@
       if (!r.ok) return pesan(r.message || 'Gagal memuat data.', true);
       data = r;
       renderDashboard();
+      // Backend lama: fitur baru (Muat dari Surabaya, dll.) tidak tersimpan
+      const vs = parseInt(String(r.versiServer || 'v0').slice(1), 10) || 0;
+      if (SUPER && vs < 25) {
+        pesan(`Code.gs di Apps Script masih versi lama (${r.versiServer || 'sebelum v25'}). Tempel Code.gs terbaru lalu Deploy → New version agar perubahan tersimpan.`, true);
+      }
       if (SUPER) {
         renderSupir();
         renderKendaraan();
@@ -194,17 +199,41 @@
   /* ---------- Peringkat trip bulan ini (semua supir, mobil sewa atas nama vendor) ---------- */
   function barisPeringkat(arr) {
     const maks = Math.max(1, ...arr.map((x) => x.jumlah));
+    const rincian = (x, i) =>
+      (x.trip || [])
+        .map(
+          (t) => `
+        <div class="rounded-md border p-gutter-xs flex flex-col gap-0.5 ${t.Asal === 'Surabaya' ? 'border-success bg-success-container/40' : 'border-light-outline-variant'}">
+          <div class="flex justify-between gap-gutter-xs font-body text-label-md">
+            <span class="font-mono">${esc(t.Plat)}</span>
+            <span class="tabular-nums text-light-on-surface-variant">${esc(t.CheckIn)} WIB</span>
+          </div>
+          <span class="font-body text-label-sm text-light-on-surface-variant">${esc(t.LokasiMuat || '-')} · ${t.Status === 'berjalan' ? 'sedang jalan' : 'selesai'}</span>
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span class="font-body text-label-sm"><b class="${t.Asal === 'Surabaya' ? 'text-success' : 'text-light-primary'}">Dari ${esc(t.Asal)}</b>${t.AsalOtomatis ? ' <span class="text-light-on-surface-variant">(tebakan GPS)</span>' : ''}</span>
+            ${SUPER ? `<span class="flex gap-1 shrink-0">
+              <button type="button" data-asal="${esc(t.ID)}" data-ke="${t.Asal === 'Surabaya' ? 'Jakarta' : 'Surabaya'}" class="px-gutter-sm min-h-8 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-sm">Ubah ke ${t.Asal === 'Surabaya' ? 'Jakarta' : 'Surabaya'}</button>
+              <button type="button" data-hapus-trip="${esc(t.ID)}" data-i="${i}" aria-label="Hapus trip" class="inline-flex items-center justify-center w-8 min-h-8 rounded-full text-light-error"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span></button>
+            </span>` : ''}
+          </div>
+        </div>`
+        )
+        .join('');
     return arr
       .map(
         (x, i) => `
-      <div class="flex flex-col gap-0.5">
+      <details class="flex flex-col gap-0.5 group">
+        <summary class="list-none cursor-pointer flex flex-col gap-0.5">
         <div class="flex justify-between gap-gutter-sm font-body text-body-md">
           <span class="truncate"><b class="tabular-nums">${i + 1}.</b> ${esc(x.nama)}${x.sewa ? ' <span class="inline-flex px-gutter-xs rounded-full bg-warning-container text-on-warning-container text-label-sm">sewa</span>' : ''}</span>
           <b class="tabular-nums shrink-0">${x.jumlah} trip</b>
         </div>
         <div class="flex gap-gutter-sm font-body text-label-sm tabular-nums"><span class="text-light-primary">Jakarta ${x.jkt ?? x.jumlah}</span><span class="text-success">Surabaya ${x.sby ?? 0}</span></div>
         <div class="h-1.5 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full ${x.sewa ? 'bg-warning' : 'bg-light-primary-container'}" style="width:${Math.round((x.jumlah / maks) * 100)}%"></div></div>
-      </div>`
+        <span class="font-body text-label-sm text-light-primary group-open:hidden">Lihat rincian trip ›</span>
+        </summary>
+        <div class="flex flex-col gap-gutter-xs mt-gutter-xs">${rincian(x, i)}</div>
+      </details>`
       )
       .join('');
   }
@@ -221,9 +250,36 @@
         <div class="rounded-lg bg-success-container/60 p-gutter-sm flex flex-col"><span class="font-body text-label-sm text-light-on-surface-variant">Dari Surabaya</span><b class="font-headline text-headline-lg tabular-nums text-success">${data.ringkasan.tripSurabayaBulanIni ?? 0}</b></div>
       </div>
       <div class="flex justify-between font-body text-label-md text-light-on-surface-variant"><span>Total semua</span><span class="tabular-nums">${data.ringkasan.tripBulanIni} trip</span></div>
+      <p class="font-body text-label-sm text-light-on-surface-variant">Ketuk nama supir untuk melihat rincian trip.${SUPER ? ' Asal yang salah bisa dikoreksi dengan tombol <b>Ubah ke …</b>.' : ''}</p>
       <div class="flex flex-col gap-gutter-sm">${barisPeringkat(arr) || '<p class="font-body text-body-md text-light-on-surface-variant">Belum ada trip bulan ini.</p>'}</div>
     `,
-      null
+      null,
+      () => {
+        document.querySelectorAll('[data-asal]').forEach((b) =>
+          b.addEventListener('click', async () => {
+            b.disabled = true;
+            try {
+              const r = await api('ubahAsal', { data: { ID: b.dataset.asal, asal: b.dataset.ke } });
+              if (!r.ok) { b.disabled = false; return alert(r.message || 'Gagal menyimpan.'); }
+              pesan(r.message);
+              await muat();
+              lihatPeringkat();
+              // Buka lagi rincian supir yang sama (dicari lewat ID trip)
+              document.querySelectorAll('#sheet-isi details').forEach((x) => { if (x.querySelector(`[data-asal="${b.dataset.asal}"]`)) x.open = true; });
+            } catch {
+              b.disabled = false;
+              alert('Tidak bisa terhubung ke server.');
+            }
+          })
+        );
+        document.querySelectorAll('[data-hapus-trip]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const x = arr[+b.dataset.i];
+            const t = (x.trip || []).find((y) => y.ID === b.dataset.hapusTrip);
+            if (t) hapusPerjalanan({ ...t, Nama: x.nama });
+          })
+        );
+      }
     );
   }
 
