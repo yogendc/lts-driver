@@ -197,7 +197,16 @@
   }
 
   /* ---------- Peringkat trip bulan ini (semua supir, mobil sewa atas nama vendor) ---------- */
-  function barisPeringkat(arr) {
+  /** Peringkat dihitung dari trip muat Jakarta saja; yang hanya muat dari Surabaya dipisah */
+  function urutJakarta(arr) {
+    const semua = (arr || []).map((x) => ({ ...x, jumlah: x.jkt ?? x.jumlah }));
+    return {
+      peringkat: semua.filter((x) => x.jumlah > 0).sort((a, b) => b.jumlah - a.jumlah || a.nama.localeCompare(b.nama)),
+      lainnya: semua.filter((x) => x.jumlah <= 0),
+    };
+  }
+
+  function barisPeringkat(arr, mulai = 0, bernomor = true) {
     const maks = Math.max(1, ...arr.map((x) => x.jumlah));
     const rincian = (x, i) =>
       (x.trip || [])
@@ -221,25 +230,26 @@
         .join('');
     return arr
       .map(
-        (x, i) => `
+        (x, j) => { const i = j + mulai; return `
       <details class="flex flex-col gap-0.5 group">
         <summary class="list-none cursor-pointer flex flex-col gap-0.5">
         <div class="flex justify-between gap-gutter-sm font-body text-body-md">
-          <span class="truncate"><b class="tabular-nums">${i + 1}.</b> ${esc(x.nama)}${x.sewa ? ' <span class="inline-flex px-gutter-xs rounded-full bg-warning-container text-on-warning-container text-label-sm">sewa</span>' : ''}</span>
-          <b class="tabular-nums shrink-0">${x.jumlah} trip</b>
+          <span class="truncate">${bernomor ? `<b class="tabular-nums">${j + 1}.</b> ` : ''}${esc(x.nama)}${x.sewa ? ' <span class="inline-flex px-gutter-xs rounded-full bg-warning-container text-on-warning-container text-label-sm">sewa</span>' : ''}</span>
+          <b class="tabular-nums shrink-0">${bernomor ? `${x.jumlah} trip` : ''}</b>
         </div>
-        <div class="flex gap-gutter-sm font-body text-label-sm tabular-nums"><span class="text-light-primary">Jakarta ${x.jkt ?? x.jumlah}</span><span class="text-success">Surabaya ${x.sby ?? 0}</span></div>
-        <div class="h-1.5 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full ${x.sewa ? 'bg-warning' : 'bg-light-primary-container'}" style="width:${Math.round((x.jumlah / maks) * 100)}%"></div></div>
+        ${x.sby ? `<span class="font-body text-label-sm text-success tabular-nums">+${x.sby} trip dari Surabaya (tidak dihitung)</span>` : ''}
+        ${bernomor ? `<div class="h-1.5 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full ${x.sewa ? 'bg-warning' : 'bg-light-primary-container'}" style="width:${Math.round((x.jumlah / maks) * 100)}%"></div></div>` : ''}
         <span class="font-body text-label-sm text-light-primary group-open:hidden">Lihat rincian trip ›</span>
         </summary>
         <div class="flex flex-col gap-gutter-xs mt-gutter-xs">${rincian(x, i)}</div>
-      </details>`
+      </details>`; }
       )
       .join('');
   }
 
   function lihatPeringkat() {
-    const arr = data.peringkatBulanIni || [];
+    const { peringkat, lainnya } = urutJakarta(data.peringkatBulanIni);
+    const arr = peringkat.concat(lainnya); // indeks data-i mengikuti urutan ini
     const bulan = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
     bukaSheet(
       'Trip ' + bulan,
@@ -251,7 +261,10 @@
       </div>
       <div class="flex justify-between font-body text-label-md text-light-on-surface-variant"><span>Total semua</span><span class="tabular-nums">${data.ringkasan.tripBulanIni} trip</span></div>
       <p class="font-body text-label-sm text-light-on-surface-variant">Ketuk nama supir untuk melihat rincian trip.${SUPER ? ' Asal yang salah bisa dikoreksi dengan tombol <b>Ubah ke …</b>.' : ''}</p>
-      <div class="flex flex-col gap-gutter-sm">${barisPeringkat(arr) || '<p class="font-body text-body-md text-light-on-surface-variant">Belum ada trip bulan ini.</p>'}</div>
+      <span class="font-headline text-title-md">Peringkat (muat dari Jakarta)</span>
+      <div class="flex flex-col gap-gutter-sm">${barisPeringkat(peringkat) || '<p class="font-body text-body-md text-light-on-surface-variant">Belum ada trip dari Jakarta bulan ini.</p>'}</div>
+      ${lainnya.length ? `<span class="font-headline text-title-sm text-success mt-gutter-sm">Hanya muat dari Surabaya</span>
+      <div class="flex flex-col gap-gutter-sm">${barisPeringkat(lainnya, peringkat.length, false)}</div>` : ''}
     `,
       null,
       () => {
