@@ -361,6 +361,7 @@
         ${t.Kepemilikan === 'Sewa' ? `<span class="self-start inline-flex px-gutter-sm py-0.5 rounded-full font-body text-label-sm bg-warning-container text-on-warning-container">SEWA${t.Vendor ? ' · ' + esc(t.Vendor) : ''}</span>` : ''}
         ${t.Asal === 'Surabaya' ? '<span class="self-start inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full font-body text-label-sm bg-success text-white"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">east</span>Dari Surabaya / Timur</span>' : ''}
         <span class="font-body text-label-sm text-light-on-surface-variant">Check-in muat ${esc(String(t.CheckIn).slice(0, 16))} WIB · ${esc(t.LokasiMuat)}</span>
+        ${htmlGps(t)}
         <span class="font-body text-label-sm">Muatan ${esc(t.JenisMuatan || '-')}${t.PJNama ? ' · PJ ' + esc(t.PJNama) : ''}</span>
         ${t.JenisMuatan === 'Kantor' && t.Asal !== 'Surabaya' ? (t.NominalTerisi ? blokTujuan(t.tujuan, t.Catatan) : '<span class="font-body text-label-sm text-warning">Persentase tujuan belum diisi (menu Nominal)</span>') : ''}
         ${t.Tonase ? `<span class="font-body text-label-md">Total tonase: <b class="tabular-nums">${ton(t.Tonase)}</b></span>` : ''}
@@ -423,6 +424,24 @@
     );
   }
 
+  /* ---------- Titik GPS muat ---------- */
+  function gpsMuat(t) {
+    const lat = parseFloat(String(t.LatIn).replace(',', '.')), lng = parseFloat(String(t.LngIn).replace(',', '.'));
+    if (!isFinite(lat) || !isFinite(lng) || (lat === 0 && lng === 0)) return null;
+    const akurasi = Math.round(parseFloat(t.AkurasiIn));
+    return {
+      teks: `${lat.toFixed(6)}, ${lng.toFixed(6)}`,
+      akurasi: isFinite(akurasi) && akurasi > 0 ? akurasi : null,
+      url: `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`,
+    };
+  }
+  const htmlGps = (t) => {
+    const g = gpsMuat(t);
+    return g
+      ? `<a href="${g.url}" target="_blank" rel="noopener" class="self-start inline-flex items-center gap-1 font-body text-label-sm text-light-primary underline"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>${g.teks}${g.akurasi ? ` (±${g.akurasi} m)` : ''} · Buka peta</a>`
+      : `<span class="inline-flex items-center gap-1 font-body text-label-sm text-light-on-surface-variant"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">location_off</span>Tanpa titik GPS${t.Input ? ' (dicatat manual)' : ''}</span>`;
+  };
+
   /* ---------- Detail perjalanan + bagikan JPEG (info ke kantor tujuan) ---------- */
   const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -462,6 +481,7 @@
       ['Tanggal muat', tglPanjang(t.CheckIn)],
       ['Muat dari', t.Asal === 'Surabaya' ? 'Surabaya / Timur' : 'Jakarta'],
       ['Lokasi muat', t.LokasiMuat || '-'],
+      ...(gpsMuat(t) ? [['Titik GPS muat', gpsMuat(t).teks + (gpsMuat(t).akurasi ? ` (±${gpsMuat(t).akurasi} m)` : '')]] : []),
       ['Jenis muatan', 'Muatan ' + (t.JenisMuatan || '-') + (t.PJNama ? '  ·  PJ ' + t.PJNama : '')],
       ...(t.Tonase ? [['Total tonase', ton(t.Tonase)]] : []),
       ...(t.PerlengkapanKurang ? [['Perlengkapan kurang', t.PerlengkapanKurang]] : []),
@@ -552,10 +572,10 @@
   const fileGambar = (canvas, nama) =>
     new Promise((ok) => canvas.toBlob((b) => ok(new File([b], nama, { type: 'image/jpeg' })), 'image/jpeg', 0.92));
 
-  async function bagikanFile(files, judul) {
+  async function bagikanFile(files, judul, teks) {
     try {
       if (navigator.canShare && navigator.canShare({ files })) {
-        await navigator.share({ files, title: judul, text: judul });
+        await navigator.share({ files, title: judul, text: teks || judul });
         return;
       }
     } catch (e) {
@@ -586,7 +606,10 @@
       <p class="font-body text-label-sm text-light-on-surface-variant">Gambar tidak memuat nominal Rupiah. Bisa dikirim lewat WhatsApp ke kantor tujuan.</p>`,
       null,
       () => {
-        $('#btn-bagi').addEventListener('click', async () => bagikanFile([await fileGambar(canvas, namaFile(t))], `Info muatan ${t.Plat}`));
+        $('#btn-bagi').addEventListener('click', async () => {
+          const g = gpsMuat(t);
+          bagikanFile([await fileGambar(canvas, namaFile(t))], `Info muatan ${t.Plat}`, `Info muatan ${t.Plat}${g ? `\nLokasi muat: ${g.url}` : ''}`);
+        });
         $('#btn-unduh').addEventListener('click', () => {
           const a = document.createElement('a');
           a.href = url; a.download = namaFile(t);
