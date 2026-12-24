@@ -633,6 +633,92 @@
     );
   }
 
+  /* ---------- Laporan bulanan dalam bentuk foto (Super Admin) ---------- */
+  function gambarLaporan(b) {
+    const W = 1080, P = 64, LB = W - P * 2;
+    const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    const rpTeks = (n) => 'Rp ' + ribuan(Math.round(n || 0));
+    // Urutan kota tetap: Banjarmasin, Balikpapan, Surabaya (lalu kota lain jika ada)
+    const peta = {};
+    (b.nominalPerTujuan || []).forEach((x) => (peta[x.nama] = x.rp));
+    const kota = KOTA_TUJUAN.concat(Object.keys(peta).filter((k) => !KOTA_TUJUAN.includes(k)));
+    const nominal = kota.map((k) => ({ nama: k, rp: peta[k] || 0 }));
+    const totalRp = nominal.reduce((t, x) => t + x.rp, 0);
+    // Hanya trip muat dari Jakarta
+    const u = b.unitJkt || { kantor: 0, sewa: 0, luar: 0 };
+    const unit = [
+      ['Jumlah truk muat kantor', u.kantor],
+      ['Jumlah truk sewa', u.sewa],
+      ['Jumlah truk muat luar', u.luar],
+    ];
+    const totalUnit = unit.reduce((t, x) => t + (x[1] || 0), 0);
+    const H = 250 + 60 + 50 + nominal.length * 70 + 30 + 80 + (b.nominalBelum ? 60 : 0) + 60 + 50 + unit.length * 70 + 30 + 80 + 50 + 110;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#004E9F'; g.fillRect(0, 0, W, 250);
+    g.fillStyle = '#FFFFFF'; g.font = `600 30px ${FONT}`; g.fillText('PT. LINTASINDO TRUCKING SOLUTION · LAPORAN BULANAN', P, 72);
+    g.font = `800 84px ${FONT}`; g.fillText(b.label, P, 175);
+    g.fillStyle = '#BFE3FF'; g.font = `600 30px ${FONT}`; g.fillText('Rekap muatan dan unit truk · muat dari Jakarta', P, 225);
+    const baris = (kiri, kanan, y, o = {}) => {
+      g.fillStyle = o.warna || '#191C20'; g.font = o.font || `500 40px ${FONT}`;
+      g.fillText(kiri, P + (o.indent || 0), y);
+      g.textAlign = 'right'; g.font = o.fontKanan || o.font || `600 40px ${FONT}`; g.fillStyle = o.warnaKanan || '#191C20';
+      g.fillText(kanan, W - P, y); g.textAlign = 'left';
+    };
+    const garis = (y) => { g.fillStyle = '#C1C7D4'; g.fillRect(P, y, LB, 3); };
+    let y = 250 + 60;
+    g.fillStyle = '#5A6070'; g.font = `600 30px ${FONT}`; g.fillText('NOMINAL MUATAN KANTOR', P, y); y += 50;
+    nominal.forEach((x) => {
+      g.fillStyle = warnaTujuan(x.nama); g.beginPath(); g.arc(P + 14, y + 26, 14, 0, Math.PI * 2); g.fill();
+      baris(x.nama, rpTeks(x.rp), y + 40, { indent: 44 });
+      y += 70;
+    });
+    y += 10; garis(y); y += 20;
+    baris('Total', rpTeks(totalRp), y + 50, { font: `800 46px ${FONT}` }); y += 80;
+    if (b.nominalBelum) {
+      g.fillStyle = '#9A4A00'; g.font = `600 30px ${FONT}`;
+      g.fillText(`${b.nominalBelum} muatan kantor belum diisi nominal (belum termasuk total)`, P, y + 30); y += 60;
+    }
+    y += 60;
+    g.fillStyle = '#5A6070'; g.font = `600 30px ${FONT}`; g.fillText('JUMLAH UNIT TRUK', P, y); y += 50;
+    unit.forEach(([l, n]) => { baris(l, `${n || 0} unit`, y + 40); y += 70; });
+    y += 10; garis(y); y += 20;
+    baris('Total', `${totalUnit} unit`, y + 50, { font: `800 46px ${FONT}` }); y += 80;
+    g.fillStyle = '#5A6070'; g.font = `500 28px ${FONT}`;
+    g.fillText('Hanya trip muat dari Jakarta · truk sewa dihitung terpisah', P, y + 20);
+    g.fillStyle = '#E6E8F0'; g.fillRect(0, H - 80, W, 80);
+    g.fillStyle = '#5A6070'; g.font = `500 26px ${FONT}`;
+    g.fillText(`Dibuat ${sekarangWIB()} WIB · LTS Driver`, P, H - 30);
+    return c;
+  }
+
+  function lihatFotoLaporan(b) {
+    if (!b) return;
+    const canvas = gambarLaporan(b);
+    const url = canvas.toDataURL('image/jpeg', 0.92);
+    const nama = `LTS-Laporan-${b.label.replace(/\s+/g, '-')}.jpg`;
+    bukaSheet(
+      'Laporan ' + b.label,
+      `<img src="${url}" alt="Laporan bulanan ${esc(b.label)}" class="w-full rounded-lg border border-light-outline-variant">
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button type="button" id="btn-bagi" class="inline-flex items-center justify-center gap-gutter-xs min-h-11 rounded-full bg-light-primary-container text-light-on-primary font-headline text-label-md"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">share</span>Bagikan foto</button>
+        <button type="button" id="btn-unduh" class="inline-flex items-center justify-center gap-gutter-xs min-h-11 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-md"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>Unduh</button>
+      </div>
+      <p class="font-body text-label-sm text-light-on-surface-variant">Foto ini memuat nominal Rupiah. Bagikan hanya ke pihak yang berwenang.</p>`,
+      null,
+      () => {
+        $('#btn-bagi').addEventListener('click', async () => bagikanFile([await fileGambar(canvas, nama)], `Laporan LTS ${b.label}`));
+        $('#btn-unduh').addEventListener('click', () => {
+          const a = document.createElement('a');
+          a.href = url; a.download = nama;
+          document.body.appendChild(a); a.click(); a.remove();
+        });
+      }
+    );
+  }
+
   /* ---------- Input manual oleh Super Admin (supir belum pakai aplikasi) ---------- */
   const sekarangLokal = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16); // WIB, yyyy-MM-ddTHH:mm
   // Tanggal + jam 24 jam WIB (jam & menit pakai pilihan agar tidak tampil AM/PM)
@@ -1348,8 +1434,9 @@ ${k.Kepemilikan === 'Sewa' ? '' : `          <span class="flex flex-wrap gap-gut
       $('#lap-bulan').innerHTML =
         r.bulan
           .map(
-            (b) => `
+            (b, i) => `
         <div class="flex flex-col gap-gutter-xs">
+          ${SUPER ? `<button type="button" data-foto-bulan="${i}" class="self-start inline-flex items-center gap-1 px-gutter-sm min-h-9 rounded-full border border-light-outline-variant text-light-primary font-headline text-label-sm"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>Bagikan foto laporan ${esc(b.label)}</button>` : ''}
           <div class="flex justify-between font-body text-label-md"><span>${esc(b.label)}</span><span class="tabular-nums">${b.trip} trip${b.sewa ? ` (${b.sewa} sewa)` : ''} · ${b.mobilJalan} mobil · ±${ribuan(b.jarak || 0)} km</span></div>
           <div class="flex gap-gutter-sm font-body text-label-sm tabular-nums"><span class="text-light-primary">Dari Jakarta <b>${b.tripJkt ?? b.trip}</b></span><span class="text-success">Dari Surabaya <b>${b.tripSby ?? 0}</b></span></div>
           <div class="h-3 rounded-full bg-light-surface-container overflow-hidden flex">
@@ -1370,6 +1457,9 @@ ${k.Kepemilikan === 'Sewa' ? '' : `          <span class="flex flex-wrap gap-gut
           <span>Total ongkos 3 bulan</span><span>${rupiah(total.k + total.l)}</span>
         </div>` : ''}
         <p class="font-body text-label-sm text-light-on-surface-variant">Jarak dihitung garis lurus dari titik check-in ke titik check-out, bukan jarak tempuh di jalan.</p>`;
+      document.querySelectorAll('[data-foto-bulan]').forEach((btn) =>
+        btn.addEventListener('click', () => lihatFotoLaporan(r.bulan[+btn.dataset.fotoBulan]))
+      );
       const daftar = (arr, kosong) =>
         arr && arr.length
           ? arr.map((x, i) => `<li class="flex justify-between gap-gutter-sm font-body text-body-md"><span class="truncate">${i + 1}. ${esc(x.nama)}</span><span class="tabular-nums font-headline">${x.jumlah}</span></li>`).join('')
